@@ -130,6 +130,8 @@ export class Horizon {
     uNight: { value: 0 },
     uWet: { value: 0 },
     uFog: { value: 0.0004 },
+    uMoon: { value: null as THREE.Texture | null },
+    uMoonReady: { value: 0 },
   };
   private readonly rain: THREE.LineSegments;
   private readonly rainU = { uTime: this.u.uTime, uEye: { value: new THREE.Vector3() } };
@@ -486,6 +488,14 @@ export class Horizon {
   private addSky(): void {
     // Colours are written in display space, like three's fog, so the haze on the
     // ground and the haze at the foot of the sky are exactly the same colour.
+    // The night disc samples a real NASA full-moon photograph
+    // (PIA00405 from Galileo, public domain; cropped to the disc at
+    // build time and gently desaturated from its enhanced false
+    // colour). The texture is sampled raw (NoColorSpace), matching the
+    // shader's display-space colours. Until it loads, the shader falls
+    // back to a plain limb-shaded disc.
+    const moonTex = this.keep(new THREE.TextureLoader().load(new URL("./art/moon.jpg", document.baseURI).href, () => { this.u.uMoonReady.value = 1; }));
+    this.u.uMoon.value = moonTex;
     const mat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
@@ -495,7 +505,8 @@ export class Horizon {
       vertexShader: `varying vec3 vDir;
 void main(){ vDir = position; vec4 p = projectionMatrix * vec4(mat3(modelViewMatrix)*position, 1.0); gl_Position = p.xyww; gl_Position.z *= 0.999999; }`,
       fragmentShader: `varying vec3 vDir;
-uniform vec3 uSun,uZen,uMid,uHaze,uGlow,uDisc,uCloud,uShade; uniform float uTime,uCover,uNight,uWet;
+uniform vec3 uSun,uZen,uMid,uHaze,uGlow,uDisc,uCloud,uShade; uniform float uTime,uCover,uNight,uWet,uMoonReady;
+uniform sampler2D uMoon;
 ${NOISE_GLSL}
 void main(){
   vec3 d = normalize(vDir); float y = d.y, up = max(y,0.0);
@@ -512,12 +523,12 @@ void main(){
     c += vec3(0.85,0.9,1.0)*smoothstep(0.13,0.0,length(o))*step(0.93,r)*tw*smoothstep(0.02,0.35,y)*(1.0-uWet);
   }
   float disc = smoothstep(0.99925,0.99955,s);
-  // The moon is a place, not a white ball: at night the disc gets the
-  // familiar face — dark maria seas (Imbrium and Oceanus Procellarum to
-  // the left, Serenitatis/Tranquillitatis right of centre, little Crisium
-  // at the right limb, Tycho's bright splash below), fine crater grain,
-  // and limb darkening so it reads as a sphere. Screen-aligned tangents
-  // around the moon direction give disc coordinates (right, up).
+  // The moon is a real photograph (loaded in addSky), sampled on the
+  // disc in screen-aligned tangents around the moon direction (right,
+  // up). It brings its own maria, craters and limb shading; the night
+  // tint and a whisper of extra limb falloff seat it in the sky, with
+  // a soft cool halo around the disc. Until the photo loads, a plain
+  // limb-shaded disc stands in.
   vec3 discCol = uDisc;
   float moonlit = step(0.9, uNight);
   if (moonlit > 0.5 && uDisc.r > 0.01 && disc > 0.001) {
@@ -527,24 +538,13 @@ void main(){
     vec3 perp = d - toMoon * s;
     vec2 uv = vec2(dot(perp, mRight), dot(perp, mUp)) / 0.0387;
     float q = length(uv);
-    float maria = 0.0;
-    maria = max(maria, (1.0 - smoothstep(0.55, 1.0, length((uv - vec2(-0.62, 0.05)) / vec2(0.34, 0.55)))) * 0.8);
-    maria = max(maria, (1.0 - smoothstep(0.55, 1.0, length((uv - vec2(-0.36, 0.32)) / vec2(0.30, 0.24)))));
-    maria = max(maria, (1.0 - smoothstep(0.55, 1.0, length((uv - vec2(0.28, 0.28)) / vec2(0.20, 0.18)))) * 0.95);
-    maria = max(maria, (1.0 - smoothstep(0.55, 1.0, length((uv - vec2(0.38, 0.02)) / vec2(0.26, 0.20)))) * 0.9);
-    maria = max(maria, (1.0 - smoothstep(0.55, 1.0, length((uv - vec2(0.62, -0.08)) / vec2(0.16, 0.22)))) * 0.75);
-    maria = max(maria, (1.0 - smoothstep(0.55, 1.0, length((uv - vec2(0.78, 0.18)) / vec2(0.13, 0.10)))) * 0.9);
-    maria = max(maria, (1.0 - smoothstep(0.55, 1.0, length((uv - vec2(-0.18, -0.42)) / vec2(0.20, 0.15)))) * 0.7);
-    maria = max(maria, (1.0 - smoothstep(0.55, 1.0, length((uv - vec2(-0.52, -0.18)) / vec2(0.13, 0.11)))) * 0.8);
-    maria = max(maria, (1.0 - smoothstep(0.55, 1.0, length((uv - vec2(-0.02, 0.18)) / vec2(0.16, 0.12)))) * 0.45);
-    float grain = fbm(uv * 6.0 + 3.1);
-    float crater = vnoise(uv * 42.0) * 0.6 + vnoise(uv * 13.0 + 7.0) * 0.4;
-    float tycho = 1.0 - smoothstep(0.0, 0.18, length(uv - vec2(-0.05, -0.70)));
     float limb = sqrt(clamp(1.0 - q * q * 0.9, 0.0, 1.0));
-    float alb = 0.95 - 0.32 * maria + (grain - 0.5) * 0.12 + (crater - 0.5) * 0.06 + tycho * 0.08;
-    alb *= 0.78 + 0.30 * limb;
-    discCol = uDisc * clamp(alb, 0.35, 1.12);
-    discCol *= mix(vec3(1.0), vec3(1.03, 0.98, 0.90), (1.0 - limb) * 0.5);
+    if (uMoonReady > 0.5) {
+      discCol = texture2D(uMoon, uv * 0.5 + 0.5).rgb * uDisc * 1.18;
+      discCol *= 0.92 + 0.12 * limb;
+    } else {
+      discCol = uDisc * (0.72 + 0.34 * limb);
+    }
     c += uGlow * (pow(s, 300.0) * 0.15 + pow(s, 36.0) * 0.03);
   }
   c = mix(c, discCol, disc*step(0.01,uDisc.r)); c += uDisc*disc*0.4*(1.0-moonlit);

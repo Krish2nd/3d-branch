@@ -38,6 +38,20 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 26 December 2026 (R94) — A real moon photograph replaces the painted one
+
+Owner verdict on R92: the procedural maria looked fake, and the
+plain disc before it was better. The night disc now samples a real
+photograph — NASA/JPL PIA00405, Galileo's full-moon disc (public
+domain), cropped to the disc and gently desaturated from its
+enhanced false colour so it reads as the silver moon everyone
+knows. The shader keeps only the night tint, a whisper of limb
+falloff and the soft halo; until the photo finishes loading (on
+first ever visit only), a plain limb-shaded disc stands in. The
+procedural maria/grain/Tycho fakes are gone. The new art file
+changes the asset hash once, so models refresh into the new cache
+on the first open after updating. Typecheck clean; build verified.
+
 ### 26 December 2026 (R93) — Applying graphics floats on frosted glass, not black
 
 Owner feedback: during a first graphics switch the whole screen
