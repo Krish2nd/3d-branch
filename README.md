@@ -38,6 +38,16 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 26 December 2026 (R96) — Moon back to the start, as it was
+
+Owner verdict: every moon attempt (R92 procedural maria, R94 real
+photograph, R95 brighter) was worse than the original. The night
+disc is reverted exactly to its pre-R92 form — the plain uniform
+disc with its additive glow — and all attempt machinery is removed:
+the moon photo file, its texture/uniforms, the procedural maria,
+limb shading and halo changes. Nothing else is touched.
+Typecheck clean; production build verified.
+
 ### 26 December 2026 (R95) — Brighter full moon
 
 Owner feedback: the R94 photograph read dim. The night disc's
