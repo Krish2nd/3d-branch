@@ -540,12 +540,12 @@ void main(){
     float q = length(uv);
     float limb = sqrt(clamp(1.0 - q * q * 0.9, 0.0, 1.0));
     if (uMoonReady > 0.5) {
-      discCol = texture2D(uMoon, uv * 0.5 + 0.5).rgb * uDisc * 1.18;
-      discCol *= 0.92 + 0.12 * limb;
+      discCol = texture2D(uMoon, uv * 0.5 + 0.5).rgb * uDisc * 1.55;
+      discCol *= 0.97 + 0.07 * limb;
     } else {
       discCol = uDisc * (0.72 + 0.34 * limb);
     }
-    c += uGlow * (pow(s, 300.0) * 0.15 + pow(s, 36.0) * 0.03);
+    c += uGlow * (pow(s, 300.0) * 0.22 + pow(s, 36.0) * 0.05);
   }
   c = mix(c, discCol, disc*step(0.01,uDisc.r)); c += uDisc*disc*0.4*(1.0-moonlit);
   // Puffy clouds: warped noise for cauliflower tops, finer detail on the edges,

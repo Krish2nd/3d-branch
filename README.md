@@ -38,6 +38,14 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 26 December 2026 (R95) — Brighter full moon
+
+Owner feedback: the R94 photograph read dim. The night disc's
+exposure is raised (photo multiplier 1.18 -> 1.55) and the limb
+falloff softened, so the whole face reads as a bright full moon
+while the maria keep their contrast; the halo is slightly stronger.
+Typecheck clean; production build verified.
+
 ### 26 December 2026 (R94) — A real moon photograph replaces the painted one
 
 Owner verdict on R92: the procedural maria looked fake, and the
