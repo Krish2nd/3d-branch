@@ -1260,7 +1260,9 @@ kbd {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(5, 8, 18, 0.55), rgba(5, 8, 18, 0.28) 45%, rgba(4, 7, 16, 0.72));
+  background:
+    radial-gradient(ellipse 92% 64% at 50% 56%, rgba(4, 8, 20, 0.6), rgba(4, 8, 20, 0.26) 55%, rgba(4, 8, 20, 0) 78%),
+    linear-gradient(180deg, rgba(4, 7, 17, 0.6), rgba(4, 7, 17, 0.4) 45%, rgba(3, 6, 14, 0.78));
 }
 @keyframes brace {
   0% {
@@ -1289,10 +1291,11 @@ kbd {
   font-weight: 900;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  background: linear-gradient(180deg, #fff6da, #f0d48a 45%, #c99b3f 78%, #a87c26);
+  background: linear-gradient(180deg, #ffedb3 0%, #f3c96b 38%, #dda232 68%, #9c6d17 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  filter: drop-shadow(0 3px 12px rgba(2, 5, 12, 0.65));
 }
 .brace-hud {
   position: relative;
@@ -1332,8 +1335,11 @@ kbd {
   }
 }
 .brace-sub {
-  color: rgba(255, 255, 255, 0.88);
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  font-weight: 600;
+  text-shadow:
+    0 1px 3px rgba(2, 5, 12, 0.8),
+    0 4px 18px rgba(2, 5, 12, 0.6);
   font-size: 15px;
 }
 .brace-features {
@@ -1359,9 +1365,10 @@ kbd {
   align-items: flex-start;
   gap: 9px;
   padding: 10px 14px;
-  border: 1px solid rgba(120, 200, 255, 0.35);
+  border: 1px solid rgba(120, 200, 255, 0.45);
   border-radius: 14px;
-  background: rgba(10, 20, 44, 0.74);
+  background: rgba(8, 16, 38, 0.84);
+  box-shadow: 0 10px 30px rgba(2, 5, 12, 0.4);
   font-size: 13.5px;
   line-height: 1.45;
   text-align: left;

@@ -38,6 +38,18 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 26 December 2026 (R91) — "Brace yourself" separates from the sunset
+
+Owner screenshot: the gold brace title melted into the pale peach
+sunset backdrop (warm-on-warm, almost no value contrast). Colour-
+theory fix, no panels or outlines added: a soft deep-navy radial
+vignette now darkens the backdrop behind the card centre while the
+sunset remains visible at the edges; the title gradient is deepened
+toward amber/bronze with a glyph drop shadow; the subtitle is solid
+white, semibold, with a firmer navy shadow; feature cards get a
+deeper navy fill and soft shadow to match. Placement, timing and
+content unchanged. Typecheck clean; CSS-only tweak.
+
 ### 26 December 2026 (R90) — Cached models are no longer re-fetched on every visit
 
 Repeat-open wait audited (Claude's fix-repeat-caching, taken
