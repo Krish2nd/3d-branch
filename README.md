@@ -38,6 +38,27 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 26 December 2026 (R99) — The real map-tap bug: SVG taps read as "outside"
+
+Found with thanks to an external Claude audit, verified against the
+code here before applying. Since R46, the tap-outside-to-close-sheets
+guard asked whether an event target was an `HTMLElement`. The branch
+and city maps are inline SVG inside a `.desk` sheet, and SVG shapes
+(`<path>`, `<circle>`, the `<svg>` itself) are `Element`s but not
+`HTMLElement`s — so every tap on the map drawing was judged *outside*
+the sheet. On phones (where that guard watches every sheet) the
+capture-phase `pointerup` handler closed the map and stopped the
+event, so the map's own tap handler never ran and no walk ever
+started: exactly the reported "menu closes, nothing happens".
+Desktop was unaffected, which is why it passed unnoticed. The fix is
+one word: test for `Element` instead, whose `closest()` climbs from
+SVG shapes to the sheet just the same (verified in Chromium:
+SVG path/circle now read inside=true). This also repairs the same
+fault for any SVG icon taps inside sheets. R97/R98's walk-start
+protections stay in place as belt and braces.
+
+Typecheck clean; production build verified.
+
 ### 26 December 2026 (R98) — Map walks can no longer be cancelled by a stuck control
 
 Follow-up to R97: on some devices, tapping a place on the map still

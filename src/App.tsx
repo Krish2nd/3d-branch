@@ -3594,7 +3594,7 @@ export default function App() {
     if (!menuFamily && !phoneSheets && !detail) return;
     const INSIDE = ".hud-panel, .desk, .hud-top, .bar, .hud-status, .hud-side, .driving-bar, .hud-hint, .hud-stick, .hud-actions, .tesla, .ask-bar, .mini-map";
     let start: { x: number; y: number; t: number } | null = null;
-    const inside = (e: Event) => e.target instanceof HTMLElement && !!e.target.closest(INSIDE);
+    const inside = (e: Event) => e.target instanceof Element && !!e.target.closest(INSIDE);
     const closeSheets = () => {
       if (menuFamily) {
         setMenuOpen(false);
