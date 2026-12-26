@@ -3,6 +3,7 @@ import type { World } from "./world";
 import type { InputState, Player } from "./player";
 import type { Door, Seat } from "./types";
 import { VOID } from "./places";
+import { freeSpot } from "./physics";
 
 /**
  * Walks the visitor to a place on the map. It presses the same "keys" a person would, so
@@ -28,13 +29,6 @@ export type Refused = Door | "blocked";
 const FLOORS = [0, 5.1];
 const angle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** The point of the segment a-b that is nearest to p, as a distance on the floor. */
-function away(p: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3): number {
-  const dx = b.x - a.x, dz = b.z - a.z;
-  const t = THREE.MathUtils.clamp(((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
-  return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
-}
-
 export class AutoWalk {
   trip: Trip | null = null;
   private steps: Step[] = [];
@@ -54,14 +48,31 @@ export class AutoWalk {
 
   constructor(private readonly world: World) {}
 
-  /** A locked door on the way, if there is one. */
+  /** Whether segment a-b actually crosses `d`'s doorway (not merely passes near its centre). */
+  private crossesDoorway(ax: number, az: number, bx: number, bz: number, d: Door): boolean {
+    const c = d.collider;
+    const alongHalf = d.w / 2 + 0.12;
+    const x0 = d.axis === "x" ? d.center.x - alongHalf : c.min.x - 0.12;
+    const x1 = d.axis === "x" ? d.center.x + alongHalf : c.max.x + 0.12;
+    const z0 = d.axis === "z" ? d.center.z - alongHalf : c.min.z - 0.12;
+    const z1 = d.axis === "z" ? d.center.z + alongHalf : c.max.z + 0.12;
+    const dx = bx - ax, dz = bz - az;
+    let t0 = 0, t1 = 1;
+    if (Math.abs(dx) < 1e-9) { if (ax < x0 || ax > x1) return false; }
+    else { let ta = (x0 - ax) / dx, tb = (x1 - ax) / dx; if (ta > tb) [ta, tb] = [tb, ta]; t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) return false; }
+    if (Math.abs(dz) < 1e-9) { if (az < z0 || az > z1) return false; }
+    else { let ta = (z0 - az) / dz, tb = (z1 - az) / dz; if (ta > tb) [ta, tb] = [tb, ta]; t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) return false; }
+    return true;
+  }
+
+  /** A locked door the route would walk through, if there is one. */
   private lockedDoor(steps: Step[], from: THREE.Vector3): Door | null {
     for (const s of steps) {
       if (s.kind !== "walk") continue;
       let a = s === steps[0] ? from : s.points[0];
       for (const b of s.points) {
         for (const d of this.world.doors)
-          if (!this.world.canOpen(d) && Math.abs(d.center.y - FLOORS[s.floor]) < 1.5 && away(d.center, a, b) < 0.5) return d;
+          if (!this.world.canOpen(d) && Math.abs(d.center.y - FLOORS[s.floor]) < 1.5 && this.crossesDoorway(a.x, a.z, b.x, b.z, d)) return d;
         a = b;
       }
     }
@@ -84,14 +95,26 @@ export class AutoWalk {
     return Math.abs(p.x) < 29 && this.world.nav.grids[floor].nearWalkable(p.x, p.z, 0.8);
   }
 
+  /** Free floor in front of the chair they sit on (where standing up will put them). */
+  private frontOf(player: Player): THREE.Vector3 {
+    const s = player.seat!;
+    const x = s.pos.x + Math.sin(s.rotY) * 0.72;
+    const z = s.pos.z + Math.cos(s.rotY) * 0.72;
+    const spot = freeSpot(this.world.spatial, x, s.pos.y, z, player.radius + 0.02, player.height, player.pos);
+    return spot ? new THREE.Vector3(spot.x, s.pos.y, spot.z) : new THREE.Vector3(x, s.pos.y, z);
+  }
+
   start(player: Player, trip: Trip): Refused | null {
-    const steps = this.plan(player.pos, trip.goal);
+    // Seated, the body is inside the chair's pocket: plan from the floor in front of it,
+    // not from inside the furniture (the first steps used to lead into the seat row).
+    const from = player.seat ? this.frontOf(player) : player.pos;
+    const steps = this.plan(from, trip.goal);
     if (!steps.length) return "blocked";
-    const locked = this.lockedDoor(steps, player.pos);
+    const locked = this.lockedDoor(steps, from);
     if (locked) return locked;
     // A route that ends somewhere else means there is no way.
     const end = steps[steps.length - 1];
-    if (end.kind === "walk" && end.points.length === 1 && !this.world.nav.grids[end.floor].segmentClear(steps.length > 1 ? -15.9 : player.pos.x, steps.length > 1 ? -3.4 : player.pos.z, trip.goal.x, trip.goal.z, 0.2) && Math.hypot(trip.goal.x - player.pos.x, trip.goal.z - player.pos.z) > 1.5) return "blocked";
+    if (end.kind === "walk" && end.points.length === 1 && !this.world.nav.grids[end.floor].segmentClear(steps.length > 1 ? -15.9 : from.x, steps.length > 1 ? -3.4 : from.z, trip.goal.x, trip.goal.z, 0.2) && Math.hypot(trip.goal.x - from.x, trip.goal.z - from.z) > 1.5) return "blocked";
     this.trip = trip;
     this.steps = steps;
     this.stuck = this.tries = this.aside = this.facing = this.freeLook = 0;

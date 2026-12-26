@@ -38,6 +38,33 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 26 December 2026 (R98) — Map walks can no longer be cancelled by a stuck control
+
+Follow-up to R97: on some devices, tapping a place on the map still
+closed the sheet with no walk following. The trip was being cancelled
+a frame after it started because *some* manual input was already held
+at that instant — a second thumb resting on the joystick while the
+other hand tapped the map, or a jump/brake key left pressed when its
+button unmounted mid-hold (drive state flipping swaps the action
+buttons). The walk loop now latches input that was already held when
+the trip began and ignores it until it has been released once, so a
+walk always gets its chance; fresh input after that still takes
+control back at once, as before. Touch buttons also release their
+action if they unmount while held.
+
+Two smaller walk-start fixes found while simulating: starting a walk
+while seated now plans the route from the floor in front of the chair
+instead of from inside the furniture (seated starts could fail), and
+the locked-door check now tests whether the route actually crosses a
+locked doorway instead of merely passing near the door's centre
+(lawful routes along a wall could be refused).
+
+Verified headlessly against the built world with the live crowd:
+seated lounge-to-teller walks arrive, locked interiors (vault,
+manager cabin) are still refused, their stands outside still accept,
+and all ordinary map walks arrive as before. Typecheck clean;
+production build verified.
+
 ### 26 December 2026 (R97) — Branch people talk again; map walks land
 
 Two field reports fixed together.

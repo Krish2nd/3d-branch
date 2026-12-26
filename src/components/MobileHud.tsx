@@ -247,7 +247,7 @@ export function MobileMenu(p: MenuProps) {
         <Row icon="home" label="Start over" note="From the front" onClick={p.onStartOver} />
         <Row icon="sliders" label="Help and settings" onClick={p.onHelp} />
       </div>
-      <div className="pt-3 text-center text-[11px] text-ink-2">Version R97</div>
+      <div className="pt-3 text-center text-[11px] text-ink-2">Version R98</div>
       {p.freezeNote && <div className="pb-3 text-center text-[11px] text-ink-2">{p.freezeNote}</div>}
     </div>
   );
@@ -269,6 +269,9 @@ export function TouchAction({
   onPress: () => void;
   onRelease?: () => void;
 }) {
+  // If this button unmounts while held (the sticks hide, drive state flips to the walking
+  // buttons), its release never fires: let go on the way out so no key stays pressed.
+  useEffect(() => () => onRelease?.(), []);
   return (
     <button
       aria-label={label}

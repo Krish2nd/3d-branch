@@ -2140,6 +2140,12 @@ export default function App() {
       // -------- Main loop --------
       const clock = new THREE.Clock();
       const inputState: InputState = { f: 0, b: 0, l: 0, r: 0, run: false, jump: false };
+      // Input already held when a walk begins (a second thumb still on the stick, a jump/brake
+      // key left pressed) must not cancel it a frame later: latch it until a neutral frame.
+      let prevTrip = false;
+      let prevGps = false;
+      let tripHeld0 = false;
+      let gpsHeld0 = false;
       const camPosTmp = new THREE.Vector3();
       const camLookTmp = new THREE.Vector3();
       const lookMat = new THREE.Matrix4();
@@ -2374,12 +2380,24 @@ export default function App() {
         const byHand = !!(kf || kr || Math.max(joy.f, joy.b, joy.l, joy.r) > 0.12 || inputState.jump);
         if (chairs.update(dt)) showToast("There is no way to that chair from here");
         if (walk.trip) {
-          if (byHand || !allowMove || dockedRef.current || vr.active || drive.car) {
+          if (!prevTrip) tripHeld0 = byHand;
+          if (!byHand) tripHeld0 = false;
+          prevTrip = true;
+          prevGps = false;
+          gpsHeld0 = false;
+          if ((byHand && !tripHeld0) || !allowMove || dockedRef.current || vr.active || drive.car) {
             if (drive.car) showToast("Get out of the car first, then walk there");
             walk.stop();
           } else walk.update(dt, player, inputState);
-        } else if (gps.active) {
-          if (byHand || !allowMove || dockedRef.current || vr.active || drive.car) {
+        } else {
+          prevTrip = false;
+          tripHeld0 = false;
+        }
+        if (!walk.trip && gps.active) {
+          if (!prevGps) gpsHeld0 = byHand;
+          if (!byHand) gpsHeld0 = false;
+          prevGps = true;
+          if ((byHand && !gpsHeld0) || !allowMove || dockedRef.current || vr.active || drive.car) {
             gps.cancel();
             gpsUiRef.current(null);
           } else {
@@ -2392,6 +2410,10 @@ export default function App() {
               showToast("I could not find a way through — walk a little yourself, then try again.");
             }
           }
+        }
+        if (!gps.active) {
+          prevGps = false;
+          gpsHeld0 = false;
         }
         if (byHand && extraRef.current === "me") setExtra(null);
         if (dockedRef.current) {
