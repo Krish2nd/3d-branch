@@ -512,7 +512,42 @@ void main(){
     c += vec3(0.85,0.9,1.0)*smoothstep(0.13,0.0,length(o))*step(0.93,r)*tw*smoothstep(0.02,0.35,y)*(1.0-uWet);
   }
   float disc = smoothstep(0.99925,0.99955,s);
-  c = mix(c, uDisc, disc*step(0.01,uDisc.r)); c += uDisc*disc*0.4;
+  // The moon is a place, not a white ball: at night the disc gets the
+  // familiar face — dark maria seas (Imbrium and Oceanus Procellarum to
+  // the left, Serenitatis/Tranquillitatis right of centre, little Crisium
+  // at the right limb, Tycho's bright splash below), fine crater grain,
+  // and limb darkening so it reads as a sphere. Screen-aligned tangents
+  // around the moon direction give disc coordinates (right, up).
+  vec3 discCol = uDisc;
+  float moonlit = step(0.9, uNight);
+  if (moonlit > 0.5 && uDisc.r > 0.01 && disc > 0.001) {
+    vec3 toMoon = normalize(uSun);
+    vec3 mRight = normalize(cross(toMoon, vec3(0.0, 1.0, 0.0)));
+    vec3 mUp = cross(mRight, toMoon);
+    vec3 perp = d - toMoon * s;
+    vec2 uv = vec2(dot(perp, mRight), dot(perp, mUp)) / 0.0387;
+    float q = length(uv);
+    float maria = 0.0;
+    maria = max(maria, (1.0 - smoothstep(0.55, 1.0, length((uv - vec2(-0.62, 0.05)) / vec2(0.34, 0.55)))) * 0.8);
+    maria = max(maria, (1.0 - smoothstep(0.55, 1.0, length((uv - vec2(-0.36, 0.32)) / vec2(0.30, 0.24)))));
+    maria = max(maria, (1.0 - smoothstep(0.55, 1.0, length((uv - vec2(0.28, 0.28)) / vec2(0.20, 0.18)))) * 0.95);
+    maria = max(maria, (1.0 - smoothstep(0.55, 1.0, length((uv - vec2(0.38, 0.02)) / vec2(0.26, 0.20)))) * 0.9);
+    maria = max(maria, (1.0 - smoothstep(0.55, 1.0, length((uv - vec2(0.62, -0.08)) / vec2(0.16, 0.22)))) * 0.75);
+    maria = max(maria, (1.0 - smoothstep(0.55, 1.0, length((uv - vec2(0.78, 0.18)) / vec2(0.13, 0.10)))) * 0.9);
+    maria = max(maria, (1.0 - smoothstep(0.55, 1.0, length((uv - vec2(-0.18, -0.42)) / vec2(0.20, 0.15)))) * 0.7);
+    maria = max(maria, (1.0 - smoothstep(0.55, 1.0, length((uv - vec2(-0.52, -0.18)) / vec2(0.13, 0.11)))) * 0.8);
+    maria = max(maria, (1.0 - smoothstep(0.55, 1.0, length((uv - vec2(-0.02, 0.18)) / vec2(0.16, 0.12)))) * 0.45);
+    float grain = fbm(uv * 6.0 + 3.1);
+    float crater = vnoise(uv * 42.0) * 0.6 + vnoise(uv * 13.0 + 7.0) * 0.4;
+    float tycho = 1.0 - smoothstep(0.0, 0.18, length(uv - vec2(-0.05, -0.70)));
+    float limb = sqrt(clamp(1.0 - q * q * 0.9, 0.0, 1.0));
+    float alb = 0.95 - 0.32 * maria + (grain - 0.5) * 0.12 + (crater - 0.5) * 0.06 + tycho * 0.08;
+    alb *= 0.78 + 0.30 * limb;
+    discCol = uDisc * clamp(alb, 0.35, 1.12);
+    discCol *= mix(vec3(1.0), vec3(1.03, 0.98, 0.90), (1.0 - limb) * 0.5);
+    c += uGlow * (pow(s, 300.0) * 0.15 + pow(s, 36.0) * 0.03);
+  }
+  c = mix(c, discCol, disc*step(0.01,uDisc.r)); c += uDisc*disc*0.4*(1.0-moonlit);
   // Puffy clouds: warped noise for cauliflower tops, finer detail on the edges,
   // shaded on the side away from the sun with a soft bright rim.
   if(y>0.004){

@@ -38,6 +38,19 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 26 December 2026 (R92) — The moon gets its face back
+
+Owner feedback: at night the moon was a flat white ball (a uniform
+disc colour, blown out by an additive term). The sky shader now
+builds a lunar surface on the night disc: the familiar maria —
+Imbrium and Oceanus Procellarum to the left, Serenitatis and
+Tranquillitatis right of centre, little Crisium at the right limb,
+a bright Tycho splash below — plus fine crater grain, limb
+darkening so it reads as a sphere, a faint warm limb tint and a
+soft cool halo. The day/sunset sun disc is unchanged, and in rain
+the moon stays hidden as before. Typecheck clean; production build
+verified.
+
 ### 26 December 2026 (R91) — "Brace yourself" separates from the sunset
 
 Owner screenshot: the gold brace title melted into the pale peach
