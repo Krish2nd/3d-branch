@@ -1392,6 +1392,7 @@ export default function App() {
       // warm-up ends, instead of switching underneath it.
       let pendingTier: QualityTier | null = null;
       let tierBusy = false;
+      let applyingCardsShown = 0;
       let bootWarmed = false;
       let modelsReady = false;
       const tick = () => new Promise<void>((r) => window.setTimeout(r, 0));
@@ -1530,29 +1531,39 @@ export default function App() {
         if (warmingEntry) { pendingTier = v; return; }
         if (tierBusy || v === quality.mode) return;
         tierBusy = true;
-        // A first switch to a tier needs that tier's shader variants.
-        // Show a small "Applying graphics..." card first (the pixel-ratio
-        // resize clears the canvas, so the card says the pause is expected),
-        // then build the variants with the entry warm-up's sliced compiler:
-        // batches of materials with a yield between, so the card and the UI
-        // stay responsive instead of one synchronous compile stalling the
-        // tap. The presenting frame below compiles whatever the slices
-        // cannot reach (skinned/instanced real-scene variants) — a subset.
-        const card = document.createElement("div");
-        card.textContent = "Applying graphics\u2026";
-        card.style.cssText = "position:fixed;left:50%;top:50%;translate:-50% -50%;z-index:9999;padding:12px 20px;border-radius:999px;background:rgba(10,22,44,.88);border:1px solid rgba(190,220,255,.4);color:#fff;font:600 15px system-ui;box-shadow:0 12px 32px rgba(2,6,18,.45)";
-        document.body.appendChild(card);
+        // Only the first three actual switches in a session show the small
+        // "Applying graphics..." card. Those are the switches that may
+        // need new shader variants built (the pixel-ratio resize clears
+        // the canvas, so the card says the pause is expected); the
+        // variants are built with the entry warm-up's sliced compiler,
+        // yielding between batches. After three switches the visited
+        // tiers' programs are cached and rendering is quick, so later
+        // switches return to the original direct path below: apply the
+        // tier and present once, with no card and no held loop. The
+        // presenting frame compiles whatever any slices cannot reach
+        // (skinned/instanced real-scene variants) — a subset.
+        const showApplyingCard = applyingCardsShown < 3;
+        let card: HTMLDivElement | null = null;
+        if (showApplyingCard) {
+          applyingCardsShown++;
+          card = document.createElement("div");
+          card.textContent = "Applying graphics\u2026";
+          card.style.cssText = "position:fixed;left:50%;top:50%;translate:-50% -50%;z-index:9999;padding:12px 20px;border-radius:999px;background:rgba(10,22,44,.88);border:1px solid rgba(190,220,255,.4);color:#fff;font:600 15px system-ui;box-shadow:0 12px 32px rgba(2,6,18,.45)";
+          document.body.appendChild(card);
+        }
         requestAnimationFrame(() => window.setTimeout(async () => {
-          holdLoopShared = true;
+          if (card) holdLoopShared = true;
           try {
             quality.set(v);
-            await compileChunked();
+            if (card) await compileChunked();
             if (!disposed) presentOnce();
           } catch {
             /* anything left compiles on the next frames */
           } finally {
-            holdLoopShared = false;
-            card.remove();
+            if (card) {
+              holdLoopShared = false;
+              card.remove();
+            }
             requestAnimationFrame(() => requestAnimationFrame(() => { tierBusy = false; }));
           }
         }, 0));

@@ -38,6 +38,18 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 26 December 2026 (R89) — Applying-graphics card only for the first three switches
+
+Owner refinement of R88: once a tier's shaders are built, later
+switches render almost instantly, so repeatedly showing the card
+(over the dark, just-resized canvas) is needless friction. The
+small "Applying graphics..." card and the sliced compile now run
+only on the first three actual tier switches of a session
+(tapping the already-active tier never counts). From the fourth
+switch on, graphics switching is back to the original direct path
+— apply the tier and present one frame, no card, no held loop.
+Typecheck clean; production build verified.
+
 ### 26 December 2026 (R88) — First graphics switch compiles in slices; quiet phones idle at 30 fps
 
 Claude's fix-switch-and-heat patch, audited hunk by hunk and taken
