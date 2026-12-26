@@ -38,6 +38,19 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 26 December 2026 (R93) — Applying graphics floats on frosted glass, not black
+
+Owner feedback: during a first graphics switch the whole screen
+went black, which feels wrong. The pause now looks like frosted
+glass over the actual world: one frame is presented and captured
+(scaled down, same task before the resize clears the canvas), shown
+softly blurred behind a navy tint, with the glass pill centred —
+the same glass language as the driving bar. The overlay is
+pointer-transparent and lifts the moment the sliced compile and
+presenting frame are done. Still only on the first three switches
+of a session; later switches remain direct with no overlay.
+Typecheck clean; production build verified.
+
 ### 26 December 2026 (R92) — The moon gets its face back
 
 Owner feedback: at night the moon was a flat white ball (a uniform

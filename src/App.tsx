@@ -1531,29 +1531,60 @@ export default function App() {
         if (warmingEntry) { pendingTier = v; return; }
         if (tierBusy || v === quality.mode) return;
         tierBusy = true;
-        // Only the first three actual switches in a session show the small
-        // "Applying graphics..." card. Those are the switches that may
-        // need new shader variants built (the pixel-ratio resize clears
-        // the canvas, so the card says the pause is expected); the
-        // variants are built with the entry warm-up's sliced compiler,
-        // yielding between batches. After three switches the visited
-        // tiers' programs are cached and rendering is quick, so later
-        // switches return to the original direct path below: apply the
-        // tier and present once, with no card and no held loop. The
-        // presenting frame compiles whatever any slices cannot reach
-        // (skinned/instanced real-scene variants) — a subset.
+        // Only the first three actual switches in a session show the
+        // "Applying graphics..." glass. Those are the switches that may
+        // need new shader variants built; the variants are built with
+        // the entry warm-up's sliced compiler, yielding between batches.
+        // After three switches the visited tiers' programs are cached
+        // and rendering is quick, so later switches return to the
+        // original direct path below: apply the tier and present once,
+        // with no glass and no held loop. The presenting frame compiles
+        // whatever any slices cannot reach (skinned/instanced real-scene
+        // variants) — a subset.
         const showApplyingCard = applyingCardsShown < 3;
         let card: HTMLDivElement | null = null;
+        let cardBg: HTMLDivElement | null = null;
         if (showApplyingCard) {
           applyingCardsShown++;
+          // A frosted-glass screen, not a black one: the world is
+          // snapshotted below (before the pixel-ratio resize clears the
+          // canvas) and shown softly blurred behind a navy tint, with a
+          // glass pill in the middle — same glass language as the
+          // driving bar. Pointer-transparent, so it never feels stuck.
           card = document.createElement("div");
-          card.textContent = "Applying graphics\u2026";
-          card.style.cssText = "position:fixed;left:50%;top:50%;translate:-50% -50%;z-index:9999;padding:12px 20px;border-radius:999px;background:rgba(10,22,44,.88);border:1px solid rgba(190,220,255,.4);color:#fff;font:600 15px system-ui;box-shadow:0 12px 32px rgba(2,6,18,.45)";
+          card.style.cssText = "position:fixed;inset:0;z-index:9999;overflow:hidden;pointer-events:none;background:rgba(5,9,20,.45)";
+          cardBg = document.createElement("div");
+          cardBg.style.cssText = "position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(7px) brightness(.68) saturate(1.08)";
+          const tint = document.createElement("div");
+          tint.style.cssText = "position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,20,44,.30),rgba(8,16,38,.42))";
+          const pill = document.createElement("div");
+          pill.textContent = "Applying graphics\u2026";
+          pill.style.cssText = "position:absolute;left:50%;top:50%;translate:-50% -50%;padding:12px 20px;border-radius:999px;border:1px solid rgba(190,220,255,.45);background:linear-gradient(115deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 45%,rgba(255,255,255,0) 65%),linear-gradient(160deg,rgba(24,44,82,.42),rgba(9,18,36,.36));-webkit-backdrop-filter:blur(6px) saturate(1.3) brightness(1.05);backdrop-filter:blur(6px) saturate(1.3) brightness(1.05);color:#fff;font:600 15px system-ui;text-shadow:0 1px 8px rgba(3,8,20,.55);box-shadow:0 12px 32px rgba(2,6,18,.4),inset 0 1px 0 rgba(255,255,255,.3)";
+          card.append(cardBg, tint, pill);
           document.body.appendChild(card);
         }
         requestAnimationFrame(() => window.setTimeout(async () => {
           if (card) holdLoopShared = true;
           try {
+            if (card && cardBg) {
+              // One presenting frame, captured in the same task (the
+              // drawing buffer is only readable then), scaled down for
+              // the blurred backdrop. Failure just leaves the tint.
+              try {
+                presentOnce();
+                const src = renderer.domElement;
+                const scale = Math.min(1, 720 / Math.max(1, src.width));
+                const shot = document.createElement("canvas");
+                shot.width = Math.max(1, Math.round(src.width * scale));
+                shot.height = Math.max(1, Math.round(src.height * scale));
+                const ctx = shot.getContext("2d");
+                if (ctx) {
+                  ctx.drawImage(src, 0, 0, shot.width, shot.height);
+                  const px = ctx.getImageData(shot.width >> 1, shot.height >> 1, 1, 1).data;
+                  if (px[3] > 10) cardBg.style.backgroundImage = `url(${shot.toDataURL("image/jpeg", 0.72)})`;
+                }
+              } catch { /* tinted glass alone still looks finished */ }
+            }
             quality.set(v);
             if (card) await compileChunked();
             if (!disposed) presentOnce();
