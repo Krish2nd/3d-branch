@@ -38,6 +38,40 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 26 December 2026 (R97) — Branch people talk again; map walks land
+
+Two field reports fixed together.
+
+**People not talking.** Tapping a counter clerk did nothing: the
+invisible hotspot proxy cylinder standing in front of every desk
+capped the tap's person-pick before it could reach the clerk, and the
+teller counters' laminated glass counted as a wall for the aim check.
+Hotspot proxies are now ignored when picking a person (they are aim
+helpers, not occluders; doors still block), and the person/guide aim
+sees through glass-labelled counter screens — chairs keep the plain
+check, so nobody is offered a teller's seat through the glass. The
+hint pill says "Talk to ..." at desks again. Locked cabins (manager,
+relationship managers, cash office) still use the place panel.
+
+**Map walks not landing.** Planning and walking themselves were
+verified sound; the walks were being cancelled a frame after they
+started. On a portrait phone, opening any sheet hides the joystick
+and action buttons — and if a thumb was resting on the pad at that
+moment, the pad unmounted with its lever (or the jump/brake key)
+still on, so the walk loop read the visitor's hand as forever
+pressing and stopped every map/GPS walk instantly. Hiding the sticks
+now releases the lever and the Space key, and a brushed pad (under
+about 12%) no longer counts as taking the controls.
+
+Also: a resumed visit unlocks sound on pointerdown (capture) instead
+of pointerup, so the first person tapped in a resumed visit is
+actually heard instead of silently skipped while sound was still off.
+
+Verified headlessly against the built world: every place's route
+plans and walks to arrival (doors and lift rides included), and all
+five tellers now pass the through-glass aim check. Typecheck clean;
+production build verified.
+
 ### 26 December 2026 (R96) — Moon back to the start, as it was
 
 Owner verdict: every moon attempt (R92 procedural maria, R94 real

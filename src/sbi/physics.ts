@@ -330,7 +330,8 @@ export function raycastColliders(
   hash: SpatialHash,
   from: THREE.Vector3,
   to: THREE.Vector3,
-  pad = 0.22
+  pad = 0.22,
+  skip?: (c: Collider) => boolean
 ): number {
   const minX = Math.min(from.x, to.x) - pad;
   const maxX = Math.max(from.x, to.x) + pad;
@@ -340,7 +341,7 @@ export function raycastColliders(
   const dir = new THREE.Vector3().subVectors(to, from);
   let best = 1;
   for (const c of cands) {
-    if (!c.enabled) continue;
+    if (!c.enabled || (skip && skip(c))) continue;
     // ignore floor surfaces slightly below ray origin
     const min = new THREE.Vector3(c.min.x - pad, c.min.y - pad, c.min.z - pad);
     const max = new THREE.Vector3(c.max.x + pad, c.max.y + pad, c.max.z + pad);

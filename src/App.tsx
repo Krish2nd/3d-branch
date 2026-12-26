@@ -893,8 +893,8 @@ export default function App() {
       let screenLang = langStore.get();
       /** Behind the avatar, the camera is further away from what the visitor can reach. */
       const reach = (r: number): number => r + (modeRef.current === "tp" && !vrActive() ? tpDistRef.current : 0);
-      const open = (origin: THREE.Vector3, dir: THREE.Vector3, distance: number, slack: number): boolean =>
-        raycastColliders(world.spatial, origin, new THREE.Vector3().copy(origin).addScaledVector(dir, distance), 0.01) * distance > distance - slack;
+      const open = (origin: THREE.Vector3, dir: THREE.Vector3, distance: number, slack: number, throughGlass = false): boolean =>
+        raycastColliders(world.spatial, origin, new THREE.Vector3().copy(origin).addScaledVector(dir, distance), 0.01, throughGlass ? (c) => !c.isDoor && !!c.label?.includes("glass") : undefined) * distance > distance - slack;
       type Aim = { seat: Seat } | { person: NPC } | { guide: true } | null;
       /** Why this seat is not the visitor's to take right now, or null when it is free. */
       const seatClaim = (seat: Seat): string | null => {
@@ -919,11 +919,13 @@ export default function App() {
           if (Math.abs(seat.pos.y - player.pos.y) > 0.9 || Math.hypot(seat.pos.x - player.pos.x, seat.pos.z - player.pos.z) > 3.4) continue;
           if (open(origin, dir, hit.distance, 0.7)) return { seat };
         }
-        const first = hits.find((h) => !h.object.userData.seat)?.distance ?? far;
+        // Hotspot proxies are invisible aim helpers standing in front of desks, not occluders:
+        // counting them here put every counter clerk behind an invisible wall from the tap's ray.
+        const first = hits.find((h) => !h.object.userData.seat && !h.object.userData.hotspot)?.distance ?? far;
         const who = npcs.pick(origin, dir, first);
         const her = rayPerson(origin, dir, guide.pos, 1.75);
-        if (her !== null && her < Math.min(first, who?.distance ?? far)) return open(origin, dir, her, 0.5) ? { guide: true } : null;
-        return who && open(origin, dir, who.distance, 0.5) ? { person: who.person } : null;
+        if (her !== null && her < Math.min(first, who?.distance ?? far)) return open(origin, dir, her, 0.5, true) ? { guide: true } : null;
+        return who && open(origin, dir, who.distance, 0.5, true) ? { person: who.person } : null;
       };
       /** The chair they were asked about, until they answer or walk off. */
       let asked: Seat | null = null;
@@ -2109,6 +2111,8 @@ export default function App() {
       timers.push(window.setTimeout(bootWentWell, 25_000));
       document.addEventListener("visibilitychange", onVisibility);
       window.addEventListener("pagehide", remember);
+      // Capture-phase pointerdown: sound must be on before the tapped button's own handler speaks.
+      window.addEventListener("pointerdown", onFirstTouch, true);
       window.addEventListener("pointerup", onFirstTouch);
       window.addEventListener("keydown", onFirstTouch);
 
@@ -2367,7 +2371,7 @@ export default function App() {
 
         // Their own keys or the joystick end a walk that the map started.
         inputState.brisk = false;
-        const byHand = !!(kf || kr || joy.f || joy.b || joy.l || joy.r || inputState.jump);
+        const byHand = !!(kf || kr || Math.max(joy.f, joy.b, joy.l, joy.r) > 0.12 || inputState.jump);
         if (chairs.update(dt)) showToast("There is no way to that chair from here");
         if (walk.trip) {
           if (byHand || !allowMove || dockedRef.current || vr.active || drive.car) {
@@ -2987,6 +2991,7 @@ export default function App() {
         document.removeEventListener("visibilitychange", onVisibility);
         window.removeEventListener("pagehide", remember);
         for (const n of inputEvents) window.removeEventListener(n, onInput, true);
+        window.removeEventListener("pointerdown", onFirstTouch, true);
         window.removeEventListener("pointerup", onFirstTouch);
         window.removeEventListener("keydown", onFirstTouch);
         canvas.removeEventListener("pointerdown", onPointerDown);
@@ -3541,6 +3546,15 @@ export default function App() {
   const sheetOpen = compact && (menuOpen || chatOpen || liftOpen || assetsOpen || helpOpen || !!panel || !!desk || !!extra);
   // A side sheet in landscape leaves the joystick thumb free.
   const showSticks = isTouchDevice && !docked && (!sheetOpen || landscape);
+  // Hiding the sticks (a sheet opened on a portrait phone) unmounts the pad mid-hold: a resting
+  // thumb would otherwise leave the lever — or a jump/brake key — stuck on, and every map walk
+  // would be cancelled the instant it started because the visitor's "hand" never let go.
+  useEffect(() => {
+    if (!showSticks) {
+      joystickReset();
+      G.current?.keys.delete("Space");
+    }
+  }, [showSticks]);
   // The car detail panel belongs to the current drive.
   useEffect(() => {
     if (!driving) setCarDetailOpen(false);
