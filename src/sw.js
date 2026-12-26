@@ -96,12 +96,17 @@ async function worker(event) {
   return network;
 }
 
-// Serve from the device cache instantly; refresh the kept copy in the
-// background so a changed asset is picked up by the next visit.
+// Serve listed files from the device cache instantly, and never fetch
+// them again: a changed listed file changes ASSET_VERSION (its content
+// is hashed at build time — see vite.config.ts), which starts a fresh
+// asset cache. Revalidating ~35 MB in the background on every visit
+// only competed with the boot for network and battery. Unlisted static
+// files keep the background refresh for the next visit.
 async function file(event) {
   const url = event.request.url;
   const cached = await matchAsset(url);
   if (cached) {
+    if (cacheable.has(url)) return cached;
     event.waitUntil((async () => {
       try {
         const response = await fetch(event.request);
@@ -112,7 +117,9 @@ async function file(event) {
     })());
     return cached;
   }
-  const response = await fetch(event.request);
+  // Revalidate against the server on a miss, so a fresh asset cache is
+  // not filled with copies still sitting in the short HTTP cache.
+  const response = await fetch(event.request, { cache: "no-cache" });
   event.waitUntil(save(url, response.clone(), ASSETS));
   return response;
 }

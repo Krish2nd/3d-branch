@@ -46,9 +46,13 @@ function serviceWorker(): Plugin {
       ].filter((file) => files.includes(file));
       const template = readFileSync(path.join(__dirname, "src/sw.js"), "utf8");
       // Two hashes, two caches (see src/sw.js): the asset hash covers only
-      // the public files, so a code-only release keeps the ~35 MB asset
-      // cache on the device instead of wiping it with the shell.
-      const assetHash = createHash("sha256").update(template);
+      // the public files — deliberately NOT this template (hashing it was
+      // a leftover from the single pre-R55 hash, and meant every worker
+      // tweak wiped the models). The shell hash below includes the
+      // template, so the worker still updates; the asset cache survives
+      // code- and worker-only releases, and a changed listed file still
+      // changes this hash and starts a fresh asset cache.
+      const assetHash = createHash("sha256");
       for (const file of files) assetHash.update(file).update(readFileSync(path.join(__dirname, "public", file)));
       // The built bundle MUST be in the shell hash: code-only releases otherwise
       // leave sw.js byte-identical, phones never update the worker, and the

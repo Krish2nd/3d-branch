@@ -38,6 +38,29 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 26 December 2026 (R90) — Cached models are no longer re-fetched on every visit
+
+Repeat-open wait audited (Claude's fix-repeat-caching, taken
+selectively). The cache itself already worked — almost nothing
+downloads on a second open; most of the repeat wait is the phone
+reprocessing (model unpacking, texture shrinking/uploading, world
+build, shader compiles), so no large speed-up is claimed. What
+changed: listed assets (the model/audio/font/art/draco files whose
+contents are hashed into ASSET_VERSION at build time) are now
+served from the device cache and never revalidated — previously
+the worker re-downloaded ~35 MB in the background on every visit,
+competing with the boot for network and battery. Cache misses now
+fetch with no-cache so a fresh asset cache is not filled from the
+short HTTP cache. The audit also found the asset hash still hashed
+the worker template (pre-R55 leftover, contradicting its comment):
+removed, so future worker/code-only releases keep the asset cache.
+This release's asset-cache key changes once (worker change + hash
+fix), so models refresh into the new cache on the first open after
+updating; later opens do not re-fetch them. A genuinely faster
+repeat open needs build-time prepared textures/geometry — a
+separate, carefully tested change, deliberately not rushed.
+Typecheck clean; production build verified.
+
 ### 26 December 2026 (R89) — Applying-graphics card only for the first three switches
 
 Owner refinement of R88: once a tier's shaders are built, later
