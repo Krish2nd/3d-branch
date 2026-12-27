@@ -4,7 +4,7 @@ import type { Voice } from "./voices";
 const MALE: ReadonlySet<Voice> = new Set(["raj", "dev", "sunil", "guard", "man", "caller"]);
 /** Small rate/pitch differences so regulars sound different without sounding cartoonish. */
 const PROFILE: Record<Voice, { pitch: number; rate: number }> = {
-  eva: { pitch: 0.94, rate: 1.0 },
+  eva: { pitch: 0.8, rate: 1.0 },
   speaker: { pitch: 1.0, rate: 0.94 },
   caller: { pitch: 0.9, rate: 0.98 },
   guard: { pitch: 0.82, rate: 0.96 },
@@ -785,7 +785,7 @@ export class BranchAudio {
     const pr = (PROFILE[voice] ?? PROFILE.eva) ?? { pitch: 1, rate: 1 };
     const g = best ? genderOf(best) : 0;
     const matched = g === (male ? 1 : -1);
-    u.pitch = matched ? Math.max(0.78, Math.min(1.16, pr.pitch)) : male ? Math.min(pr.pitch, 0.72) : Math.max(pr.pitch, 1.07);
+    u.pitch = matched ? Math.max(0.78, Math.min(1.16, pr.pitch)) : male ? Math.min(pr.pitch, 0.72) : voice === "eva" ? 0.88 : Math.max(pr.pitch, 1.07);
     u.rate = pr.rate;
     return u;
   }

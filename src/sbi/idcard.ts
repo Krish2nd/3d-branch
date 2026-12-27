@@ -351,17 +351,16 @@ export function buildIdCard(info: IdCardInfo, strap = 1): { mount: THREE.Group; 
   const mat = strapMaterial(strap);
 
   const topL = V(-0.064, 0.138, -0.108), topR = V(0.064, 0.138, -0.108);
-  // The strap hangs loosely on the chest: bowed out at mid-chest (a touch
-  // uneven side to side, as a worn lanyard sits), and BOTH ends meet at ONE
-  // point inside the crimp — the way a real strap loops through the metal.
-  const midL = V(-0.103, 0.008, 0.030), midR = V(0.099, -0.004, 0.036);
+  // Straight runs from the neck sides down to ONE join point inside the
+  // crimp: both ends loop through the metal together, as on a real lanyard.
+  // (A bowed mid-chest drape was tried in R115 and read as a crease/fold —
+  // the straight hang, with the card leaning back on the chest, is the
+  // worn-in look.)
   const join = V(0, -0.117, 0.030);
   const back = V(0, 0.15, -0.17);
   pivot.add(
-    strapBetween(topL, midL, neck, mat),
-    strapBetween(midL, join, neck, mat),
-    strapBetween(topR, midR, neck, mat),
-    strapBetween(midR, join, neck, mat),
+    strapBetween(topL, join, neck, mat),
+    strapBetween(topR, join, neck, mat),
     strapBetween(topL, back, neck, mat),
     strapBetween(topR, back, neck, mat)
   );

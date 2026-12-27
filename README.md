@@ -38,6 +38,15 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R116) — Strap back to straight (fold removed); Eva's voice lowered again
+
+On close-up retest the R115 mid-chest bow read as a crease/fold,
+so the strap returns to the old straight hang — but keeps the
+R115 improvement that both ends meet at one point inside the
+crimp. The card still leans back on the chest. Eva's welcome
+voice is pitched lower again (about 15–18% down from R115),
+including the fallback used on phones without a female voice.
+
 ### 27 December 2026 (R115) — Strap joined at one point and draped; no standing on desks; lecture stays in its hall; Eva's voice lowered
 
 Four fixes from close-up testing. The lanyard strap now hangs
