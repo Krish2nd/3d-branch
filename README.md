@@ -38,6 +38,15 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R131) — Voice-volume slider removed
+
+The slider under Practice banking is gone at the visitor's
+request: Android's built-in speech engine ignores per-line
+volume (it honours pitch and speed only), so on phones the
+slider could never do more than mute at zero. Voices use the
+phone's normal levels again, under the Sound toggle as
+before. The previously saved level is simply ignored now.
+
 ### 27 December 2026 (R130) — Corner cluster spacing made uniform
 
 The cluster's gaps were uneven — a wide 30px beside Run

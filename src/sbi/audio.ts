@@ -25,13 +25,6 @@ export class BranchAudio {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   enabled = false;
-  /** Loudness of every character voice, 0 to 1. Volume only — pitch is never touched. */
-  voiceVolume = 1;
-
-  /** Sets every character voice's loudness. Clamped to 0..1. */
-  setVoiceVolume(v: number): void {
-    this.voiceVolume = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 1));
-  }
   private ambienceStarted = false;
   private rain: GainNode | null = null;
   private indoors = false;
@@ -707,10 +700,6 @@ export class BranchAudio {
    */
   private device(text: string, lang: string, voice: Voice): void {
     try {
-      // Slider at zero: completely silent, captions and lips carry the line.
-      // Some speech engines ignore utterance volume, so not speaking at all
-      // is the only zero every device honours (like muting a video).
-      if (this.voiceVolume <= 0) return;
       if (!("speechSynthesis" in window)) return;
       const synth = window.speechSynthesis;
       synth.resume();
@@ -798,17 +787,14 @@ export class BranchAudio {
     const matched = g === (male ? 1 : -1);
     u.pitch = matched ? Math.max(0.78, Math.min(1.16, pr.pitch)) : male ? Math.min(pr.pitch, 0.72) : Math.max(pr.pitch, 1.07);
     u.rate = pr.rate;
-    u.volume = this.voiceVolume;
     return u;
   }
 
   /** Over the loudspeakers. It never talks over someone who is speaking to the visitor, and it stays inside the bank. */
   announce(text: string): void {
     if (!this.enabled || !this.announcements || !this.inBranch || performance.now() < this.busyUntil) return;
-    if (this.voiceVolume > 0) {
-      this.beep(660, 0.14, 0.1);
-      setTimeout(() => this.beep(660, 0.14, 0.1), 240);
-    }
+    this.beep(660, 0.14, 0.1);
+    setTimeout(() => this.beep(660, 0.14, 0.1), 240);
     this.onLine?.(text, this.estimate(text));
     setTimeout(() => {
       if (!this.enabled || !this.announcements || !this.inBranch || performance.now() < this.busyUntil) return;
