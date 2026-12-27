@@ -38,6 +38,14 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R117) — Eva and announcements pitched right down (0.3 / 0.4)
+
+At the visitor's request Eva's welcome voice is now 0.30 and the
+loudspeaker announcements 0.40 on the device pitch scale — on
+every phone, matched or fallback voice. The pitch floor that
+previously kept every voice at 0.78 and above is lowered so
+these settings really land; all other voices are unchanged.
+
 ### 27 December 2026 (R116) — Strap back to straight (fold removed); Eva's voice lowered again
 
 On close-up retest the R115 mid-chest bow read as a crease/fold,
