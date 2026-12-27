@@ -10,18 +10,23 @@ import json, os, re, subprocess, sys
 import numpy as np
 
 # voice -> language -> (blend of Kokoro voices, speed)
-PSI, OMEGA, ALPHA, BETA = "hm_psi", "hm_omega", "hf_alpha", "hf_beta"
+# One distinct Kokoro voice per character (Hindi has only two male and two female
+# voices in the pack, so there the characters differ by voice blend and speed).
 CAST = {
-    "riya":    {"en": ({"af_heart": .5, BETA: .5}, 1.0), "hi": ({"af_heart": .4, BETA: .6}, 1.0), "mr": ({"af_heart": .4, BETA: .6}, 1.0)},
-    "speaker": {"en": ({"bf_emma": .6, ALPHA: .4}, .93)},
-    "anita":   {"en": ({"bf_emma": .5, ALPHA: .5}, 1.0), "hi": ({ALPHA: 1}, 1.0), "mr": ({ALPHA: 1}, 1.0)},
-    "meera":   {"en": ({"af_heart": .55, ALPHA: .45}, .97), "hi": ({ALPHA: .65, BETA: .35}, .96), "mr": ({ALPHA: .65, BETA: .35}, .96)},
-    "kiran":   {"en": ({"bf_emma": .5, BETA: .5}, .97), "hi": ({BETA: .7, "bf_emma": .3}, .98), "mr": ({BETA: 1}, .98)},
-    "raj":     {"en": ({"am_michael": .5, PSI: .5}, 1.0), "hi": ({PSI: 1}, 1.0), "mr": ({PSI: 1}, 1.0)},
-    "dev":     {"en": ({"am_michael": .4, OMEGA: .6}, 1.05), "hi": ({OMEGA: .6, PSI: .4}, 1.05), "mr": ({OMEGA: .5, PSI: .5}, 1.05)},
-    "sunil":   {"en": ({"bm_george": .5, OMEGA: .5}, .96), "hi": ({OMEGA: 1}, .95), "mr": ({OMEGA: 1}, .95)},
+    "eva":     {"en": ({"af_heart": 1}, 1.0),  "hi": ({"hf_alpha": 1}, 1.0),  "mr": ({"hf_alpha": 1}, 1.0)},
+    "speaker": {"en": ({"bf_emma": 1}, 0.95)},
+    "anita":   {"en": ({"af_sarah": 1}, 1.0),  "hi": ({"hf_beta": 1}, 1.0),  "mr": ({"hf_beta": 1}, 1.0)},
+    "meera":   {"en": ({"af_bella": 1}, 0.98), "hi": ({"hf_alpha": .65, "hf_beta": .35}, 0.97), "mr": ({"hf_alpha": .65, "hf_beta": .35}, 0.97)},
+    "kiran":   {"en": ({"bf_isabella": 1}, 0.98), "hi": ({"hf_beta": .7, "hf_alpha": .3}, 0.98), "mr": ({"hf_beta": 1}, 0.98)},
+    "raj":     {"en": ({"am_michael": 1}, 1.0), "hi": ({"hm_psi": 1}, 1.0),  "mr": ({"hm_psi": 1}, 1.0)},
+    "dev":     {"en": ({"am_echo": 1}, 1.04),  "hi": ({"hm_omega": .6, "hm_psi": .4}, 1.04), "mr": ({"hm_omega": .6, "hm_psi": .4}, 1.04)},
+    "sunil":   {"en": ({"bm_george": 1}, 0.97), "hi": ({"hm_omega": 1}, 0.96), "mr": ({"hm_omega": 1}, 0.96)},
+    "caller":  {"en": ({"am_fenrir": 1}, 1.0), "hi": ({"hm_psi": .6, "hm_omega": .4}, 1.0), "mr": ({"hm_psi": .6, "hm_omega": .4}, 1.0)},
+    "guard":   {"en": ({"bm_daniel": 1}, 0.95), "hi": ({"hm_omega": 1}, 0.94), "mr": ({"hm_omega": 1}, 0.94)},
+    "teller":  {"en": ({"af_alloy": 1}, 1.0),  "hi": ({"hf_beta": .6, "hf_alpha": .4}, 1.0), "mr": ({"hf_beta": .6, "hf_alpha": .4}, 1.0)},
+    "woman":   {"en": ({"af_nova": 1}, 1.0),   "hi": ({"hf_alpha": .5, "hf_beta": .5}, 1.0), "mr": ({"hf_alpha": .5, "hf_beta": .5}, 1.0)},
+    "man":     {"en": ({"am_adam": 1}, 1.0),   "hi": ({"hm_omega": .5, "hm_psi": .5}, 1.0), "mr": ({"hm_omega": .5, "hm_psi": .5}, 1.0)},
 }
-CAST |= {"caller": CAST["raj"], "guard": CAST["sunil"], "teller": CAST["anita"], "woman": CAST["meera"], "man": CAST["dev"]}
 
 EN = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
 HI = ["ज़ीरो", "एक", "दो", "तीन", "चार", "पाँच", "छह", "सात", "आठ", "नौ"]

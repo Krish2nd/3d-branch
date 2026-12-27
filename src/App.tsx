@@ -709,6 +709,8 @@ export default function App() {
       let envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
 
       const audio = new BranchAudio();
+      const savedVol = localStorage.getItem("sbi-voice-vol");
+      if (savedVol !== null) { const v = Number(savedVol); if (Number.isFinite(v)) audio.setVoiceVolume(Math.max(0, Math.min(1, v))); }
       let world: World;
       const events: BranchEvents = {
         onHotspot: (h) => setPanel(h),
@@ -3230,6 +3232,17 @@ export default function App() {
   };
   const toggleDay = () => setSkyTo(sky === "day" ? "sunset" : sky === "sunset" ? "night" : "day", rain);
 
+  const [voiceVol, setVoiceVolState] = useState<number>(() => {
+    const raw = localStorage.getItem("sbi-voice-vol");
+    const v = raw === null ? 1 : Number(raw);
+    return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1;
+  });
+  const onVoiceVol = (v: number) => {
+    setVoiceVolState(v);
+    try { localStorage.setItem("sbi-voice-vol", String(v)); } catch { /* full/blocked */ }
+    G.current?.audio.setVoiceVolume(v);
+  };
+
   const toggleSound = () => {
     const g = G.current;
     if (!g) return;
@@ -4063,6 +4076,8 @@ export default function App() {
               onSky={(t) => setSkyTo(t, rain)}
               onRain={() => setSkyTo(sky, !rain)}
               onSound={toggleSound}
+              voiceVol={voiceVol}
+              onVoiceVol={onVoiceVol}
               calls={settings.calls}
               onCalls={() => {
                 settingsStore.set((s) => ({ ...s, calls: !s.calls || !sound }));

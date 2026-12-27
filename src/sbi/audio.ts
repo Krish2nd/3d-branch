@@ -1,4 +1,4 @@
-import type { Voice } from "./voices";
+import { clipKey, type Voice } from "./voices";
 
 /** Male-coded characters; everyone else uses a female-profile voice. */
 const MALE: ReadonlySet<Voice> = new Set(["raj", "dev", "sunil", "guard", "man", "caller"]);
@@ -25,12 +25,21 @@ export class BranchAudio {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   enabled = false;
+  /** Seconds of every recorded line (voice/list.json); empty until loaded. */
+  private clips: Record<string, number> = {};
+  private clipLoadStarted = false;
+  private readonly clipCache = new Map<string, AudioBuffer>();
+  private clipSrc: AudioBufferSourceNode | null = null;
+  private voiceBus: GainNode | null = null;
+  /** Loudness of every character voice (clips and device readings), 0 to 1. */
+  voiceVolume = 1;
   private ambienceStarted = false;
   private rain: GainNode | null = null;
   private indoors = false;
   private raining = false;
 
   ensure(): void {
+    this.ensureClips();
     if (!this.ctx) {
       try {
         const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -38,6 +47,9 @@ export class BranchAudio {
         this.master = this.ctx.createGain();
         this.master.gain.value = 0;
         this.master.connect(this.ctx.destination);
+        this.voiceBus = this.ctx.createGain();
+        this.voiceBus.gain.value = this.voiceVolume;
+        this.voiceBus.connect(this.master);
       } catch {
         this.ctx = null;
       }
@@ -328,12 +340,73 @@ export class BranchAudio {
   /** Real recorded birdsong (decoded lazily); null while loading, [] when unavailable. */
   private birdBuffers: AudioBuffer[] | null = null;
 
+  /** Loads the recorded-lines list once; without it the device voice reads everything. */
+  private ensureClips(): void {
+    if (this.clipLoadStarted) return;
+    this.clipLoadStarted = true;
+    try {
+      void fetch(new URL("./voice/list.json", document.baseURI).href)
+        .then((r) => (r.ok ? r.json() : {}))
+        .then((j) => { this.clips = j as Record<string, number>; })
+        .catch(() => undefined);
+    } catch {
+      /* offline: the device's own voice still works */
+    }
+  }
+
+  private async clip(key: string): Promise<AudioBuffer> {
+    const known = this.clipCache.get(key);
+    if (known) return known;
+    const r = await fetch(new URL(`./voice/${key}.mp3`, document.baseURI).href);
+    if (!r.ok) throw new Error(`voice clip ${r.status}`);
+    const buf = await this.ctx!.decodeAudioData(await r.arrayBuffer());
+    if (this.clipCache.size > 24) this.clipCache.delete(this.clipCache.keys().next().value!);
+    this.clipCache.set(key, buf);
+    return buf;
+  }
+
+  private playClip(buf: AudioBuffer, gain: number, hall: boolean): void {
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const g = ctx.createGain();
+    g.gain.value = gain;
+    if (hall) {
+      // Ceiling loudspeakers: no deep notes, and the hall answers a moment later.
+      const thin = ctx.createBiquadFilter();
+      thin.type = "highpass";
+      thin.frequency.value = 320;
+      const late = ctx.createDelay(0.4);
+      late.delayTime.value = 0.085;
+      const echo = ctx.createGain();
+      echo.gain.value = 0.22;
+      src.connect(thin);
+      thin.connect(g);
+      thin.connect(late);
+      late.connect(echo);
+      echo.connect(g);
+      echo.connect(late);
+    } else src.connect(g);
+    g.connect(this.voiceBus ?? this.master!);
+    try { this.clipSrc?.stop(); } catch { /* already ended */ }
+    this.clipSrc = src;
+    src.start();
+  }
+
+  /** Loudness of every character voice at once (the menu slider). */
+  setVoiceVolume(v: number): void {
+    this.voiceVolume = Math.max(0, Math.min(1, v));
+    if (this.voiceBus && this.ctx) this.voiceBus.gain.setTargetAtTime(this.voiceVolume, this.ctx.currentTime, 0.03);
+  }
+
   stopSpeech(): void {
     this.speechGen++;
     this.busyUntil = 0;
     for (const t of this.speechTimers) clearTimeout(t);
     this.speechTimers = [];
     this.stopHeartbeat();
+    try { this.clipSrc?.stop(); } catch { /* already ended */ }
+    this.clipSrc = null;
     try {
       window.speechSynthesis?.cancel();
     } catch {
@@ -679,16 +752,27 @@ export class BranchAudio {
   /** Told about every spoken line, so it can be shown as a caption even with sound off. */
   onLine: ((text: string, seconds: number) => void) | null = null;
 
-  /** Says a line and returns how long it takes. Every line is read dynamically, in the character's voice profile. */
+  /** Says a line and returns how long it takes. Fixed lines were recorded; the device reads the others. */
   speak(text: string, lang = "en-IN", voice: Voice = "eva"): number {
-    const dur = this.estimate(text);
+    this.ensureClips();
+    const key = clipKey(voice, lang.slice(0, 2), text);
+    const secs = this.clips[key];
+    const dur = secs ? secs + 0.25 : this.estimate(text);
     this.onLine?.(text, dur);
     if (!this.enabled) return dur;
     this.stopSpeech();
     this.busyUntil = performance.now() + dur * 1000;
+    const gen = this.speechGen;
+    if (secs && this.ctx) {
+      // A recorded line: play its clip, falling back to the device voice if it fails.
+      this.clip(key).then(
+        (buf) => { if (gen === this.speechGen && this.enabled) this.playClip(buf, 2, false); },
+        () => { if (gen === this.speechGen && this.enabled) this.device(text, lang, voice); }
+      );
+      return dur;
+    }
     // Chrome needs a moment to let the cancel settle, or it swallows the first
     // words of the next line — staff answers seemed to vanish after a word or two.
-    const gen = this.speechGen;
     this.speechTimers.push(setTimeout(() => { if (gen === this.speechGen) this.device(text, lang, voice); }, 70));
     return dur;
   }
@@ -787,6 +871,7 @@ export class BranchAudio {
     const matched = g === (male ? 1 : -1);
     u.pitch = matched ? Math.max(0.78, Math.min(1.16, pr.pitch)) : male ? Math.min(pr.pitch, 0.72) : Math.max(pr.pitch, 1.07);
     u.rate = pr.rate;
+    u.volume = this.voiceVolume;
     return u;
   }
 
@@ -795,10 +880,18 @@ export class BranchAudio {
     if (!this.enabled || !this.announcements || !this.inBranch || performance.now() < this.busyUntil) return;
     this.beep(660, 0.14, 0.1);
     setTimeout(() => this.beep(660, 0.14, 0.1), 240);
-    this.onLine?.(text, this.estimate(text));
+    this.ensureClips();
+    const key = clipKey("speaker", "en", text);
+    const secs = this.clips[key];
+    this.onLine?.(text, secs ?? this.estimate(text));
     setTimeout(() => {
       if (!this.enabled || !this.announcements || !this.inBranch || performance.now() < this.busyUntil) return;
-      this.device(text, "en-IN", "speaker");
+      if (secs && this.ctx) {
+        this.clip(key).then(
+          (buf) => { if (this.enabled && this.announcements) this.playClip(buf, 1.25, true); },
+          () => { if (this.enabled && this.announcements) this.device(text, "en-IN", "speaker"); }
+        );
+      } else this.device(text, "en-IN", "speaker");
     }, 600);
   }
 }

@@ -117,6 +117,9 @@ interface MenuProps {
   onSky: (t: SkyTime) => void;
   onRain: () => void;
   onSound: () => void;
+  /** Loudness of all character voices, 0 to 1. */
+  voiceVol: number;
+  onVoiceVol: (v: number) => void;
   /** Eva walks along with the visitor. */
   company: boolean;
   onCompany: () => void;
@@ -247,11 +250,25 @@ export function MobileMenu(p: MenuProps) {
         <Switch icon="rain" label="Rain" on={p.rain} onClick={p.onRain} />
         <Switch icon={p.sound ? "sound" : "mute"} label="Sound and voice" on={p.sound} onClick={p.onSound} />
         <Switch icon="speaker" label="Announcements" on={p.calls && p.sound} onClick={p.onCalls} />
+        <div className="flex w-full items-center gap-3.5 rounded-xl px-2 py-2.5">
+          <Icon name="sound" className="h-6 w-6 shrink-0 text-ink-2" />
+          <span className="text-base font-medium leading-tight">Voice volume</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={Math.round(p.voiceVol * 100)}
+            onChange={(e) => p.onVoiceVol(Number(e.target.value) / 100)}
+            className="min-w-0 flex-1"
+            style={{ accentColor: "#0d4aa8" }}
+            aria-label="Voice volume"
+          />
+        </div>
         <Switch icon="walk" label="Eva walks with me" on={p.company} onClick={p.onCompany} />
         <Row icon="home" label="Start over" note="From the front" onClick={p.onStartOver} />
         <Row icon="sliders" label="Help and settings" onClick={p.onHelp} />
       </div>
-      <div className="pt-3 text-center text-[11px] text-ink-2">Version R120</div>
+      <div className="pt-3 text-center text-[11px] text-ink-2">Version R121</div>
       {p.freezeNote && <div className="pb-3 text-center text-[11px] text-ink-2">{p.freezeNote}</div>}
     </div>
   );
