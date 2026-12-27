@@ -38,6 +38,26 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R108) — Updates reach an open page; graphics card on every switch
+
+R107 was verified live (commit 83893eb, green Pages run, live
+service-worker and footer checked) yet a device test showed no
+change — an already-open page keeps running the old code until it
+reloads, and that session had also used up the graphics card's
+first-three-switches allowance. Both failure modes removed:
+
+- **Self-reload on update:** when a new service worker takes over
+  (it already activates immediately), the open page reloads once
+  (`controllerchange`), so a fresh deploy is what gets tested.
+  First-ever installs are untouched.
+- **Applying-graphics card on every deliberate switch:** the
+  first-three-per-session limit is gone; phase lines plus the
+  1.4 s minimum display now accompany each manual quality change.
+  Automatic tier steps remain silent.
+
+Verified: typecheck and build clean; reload hook, unconditional
+card and chip dock confirmed in the bundle.
+
 ### 27 December 2026 (R107) — Graphics stages actually seen; speed chip docked right
 
 Device feedback on R106: the stage messages never visibly cycled

@@ -1413,7 +1413,6 @@ export default function App() {
       // warm-up ends, instead of switching underneath it.
       let pendingTier: QualityTier | null = null;
       let tierBusy = false;
-      let applyingCardsShown = 0;
       let bootWarmed = false;
       let modelsReady = false;
       const tick = () => new Promise<void>((r) => window.setTimeout(r, 0));
@@ -1552,17 +1551,13 @@ export default function App() {
         if (warmingEntry) { pendingTier = v; return; }
         if (tierBusy || v === quality.mode) return;
         tierBusy = true;
-        // Only the first three actual switches in a session show the
-        // "Applying graphics..." glass. Those are the switches that may
-        // need new shader variants built; the variants are built with
-        // the entry warm-up's sliced compiler, yielding between batches.
-        // After three switches the visited tiers' programs are cached
-        // and rendering is quick, so later switches return to the
-        // original direct path below: apply the tier and present once,
-        // with no glass and no held loop. The presenting frame compiles
-        // whatever any slices cannot reach (skinned/instanced real-scene
-        // variants) — a subset.
-        const showApplyingCard = applyingCardsShown < 3;
+        // Every deliberate switch shows the "Applying graphics…" glass:
+        // the sliced compiler builds the new tier's shader variants,
+        // yielding between batches, and the phase lines keep the wait
+        // visible. (Automatic tier steps elsewhere stay silent and take
+        // the direct path: apply, present once, compile the rest on the
+        // next frames.)
+        const showApplyingCard = true;
         let card: HTMLDivElement | null = null;
         let cardBg: HTMLDivElement | null = null;
         let cardMsgTimer: number | null = null;
@@ -1577,7 +1572,6 @@ export default function App() {
           if (cardMsgEl) cardMsgEl.textContent = cardLines[cardLineIdx];
         };
         if (showApplyingCard) {
-          applyingCardsShown++;
           // A frosted-glass screen, not a black one: the world is
           // snapshotted below (before the pixel-ratio resize clears the
           // canvas) and shown softly blurred behind a navy tint, with a

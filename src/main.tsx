@@ -9,6 +9,18 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
     // Ask the browser to keep our caches put between visits (granted for
     // installed/engaged apps; harmless where ignored).
     navigator.storage?.persist?.().catch(() => undefined);
+    // A new service worker takes over immediately (skipWaiting + claim),
+    // but an open page keeps running the old code until it reloads:
+    // reload once on takeover so nobody tests a stale copy. First-ever
+    // installs have no previous controller and are left alone.
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (hadController && !reloading) {
+        reloading = true;
+        window.location.reload();
+      }
+    });
     navigator.serviceWorker
       .register("./sw.js")
       // update() beats the browser's 24-hour throttle on checking for a new
