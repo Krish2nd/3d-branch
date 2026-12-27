@@ -16,6 +16,8 @@ export interface IdCardInfo {
   hindiName?: string;
   designation: string;
   hindiDesignation: string;
+  /** Strap print variant (test-page selection; defaults to the sample-faithful one). */
+  strap?: number;
 }
 
 /** Designation printed on the card, by the work they do. */
@@ -73,7 +75,7 @@ function fitFont(ctx: CanvasRenderingContext2D, text: string, px: number, weight
 }
 
 /** The card face, drawn as it is worn: blue holder, logo, photo, name band. */
-function cardTexture(info: IdCardInfo): THREE.CanvasTexture {
+function cardTexture(info: IdCardInfo, face?: HTMLImageElement): THREE.CanvasTexture {
   const W = 256, H = 392;
   const cv = document.createElement("canvas");
   cv.width = W; cv.height = H;
@@ -132,6 +134,20 @@ function cardTexture(info: IdCardInfo): THREE.CanvasTexture {
   ctx.beginPath(); ctx.ellipse(128, 188, 62, 70, 0, 0, Math.PI * 2); ctx.fill();
   ctx.save();
   ctx.beginPath(); ctx.ellipse(128, 188, 62, 70, 0, 0, Math.PI * 2); ctx.clip();
+  if (face) {
+    // The wearer's own portrait, cover-cropped into the oval.
+    const k = Math.max(124 / face.width, 140 / face.height);
+    ctx.drawImage(face, 128 - (face.width * k) / 2, 118, face.width * k, face.height * k);
+    ctx.restore();
+    ctx.strokeStyle = "#b9cede";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(128, 188, 62, 70, 0, 0, Math.PI * 2); ctx.stroke();
+    // Name band below (shared path continues after this block via bandY) is
+    // drawn by falling through: re-clip for the band.
+    ctx.save();
+    round(15, 15, W - 30, H - 30, 16);
+    ctx.clip();
+  } else {
   ctx.fillStyle = "#3a6ea5"; // shirt
   ctx.beginPath();
   ctx.moveTo(72, 258); ctx.lineTo(96, 212); ctx.lineTo(128, 228); ctx.lineTo(160, 212); ctx.lineTo(184, 258); ctx.closePath(); ctx.fill();
@@ -145,6 +161,7 @@ function cardTexture(info: IdCardInfo): THREE.CanvasTexture {
   ctx.fillRect(116, 176, 6, 2.4); ctx.fillRect(134, 176, 6, 2.4);
   ctx.fillRect(115, 171, 8, 1.8); ctx.fillRect(133, 171, 8, 1.8);
   ctx.fillRect(122, 192, 12, 2);
+  }
   ctx.restore();
   ctx.strokeStyle = "#b9cede";
   ctx.lineWidth = 2;
@@ -177,62 +194,135 @@ function cardTexture(info: IdCardInfo): THREE.CanvasTexture {
   return tex;
 }
 
-/** The printed strap: SBI blue with the white wordmark repeating down it. */
-function strapTexture(): THREE.CanvasTexture {
-  const W = 96, H = 256;
+/** Vertical text reading up the strap, as printed on the real thing. */
+function vText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, font: string, color: string) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-Math.PI / 2);
+  ctx.font = font;
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+
+/**
+ * The printed strap, in three attempts at the real design:
+ * 0 — simple repeating wordmark; 1 — the sample-faithful one (roundel,
+ * values, diagonal magenta slogan block); 2 — minimal blue with edge stripe.
+ */
+function strapTexture(variant: number): THREE.CanvasTexture {
+  const W = 128, H = 512;
   const cv = document.createElement("canvas");
   cv.width = W; cv.height = H;
   const ctx = cv.getContext("2d")!;
-  const grad = ctx.createLinearGradient(0, 0, W, 0);
-  grad.addColorStop(0, "#0a4c97");
-  grad.addColorStop(0.5, "#1265bd");
-  grad.addColorStop(1, "#0a4c97");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "rgba(194,24,91,0.5)";
-  ctx.fillRect(0, 30, W, 26);
-  ctx.fillRect(0, 158, W, 26);
-  ctx.textAlign = "center";
-  for (const y of [22, 150]) {
+  if (variant === 1) {
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "#0d5cb4");
+    grad.addColorStop(1, "#093f85");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+    // Diagonal magenta slogan block across the lower middle.
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+    ctx.translate(W / 2, 348);
+    ctx.rotate(-0.42);
+    const mg = ctx.createLinearGradient(-120, 0, 120, 0);
+    mg.addColorStop(0, "#71187e");
+    mg.addColorStop(0.55, "#a81c72");
+    mg.addColorStop(1, "#c2187a");
+    ctx.fillStyle = mg;
+    ctx.fillRect(-140, -84, 280, 168);
+    ctx.restore();
+    // Small pink geometric marks near the ends.
+    ctx.strokeStyle = "rgba(232,62,140,0.85)";
+    ctx.lineWidth = 3;
+    for (const [x, y] of [[16, 14], [92, 30], [20, 470], [88, 452]] as const) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(0.5); ctx.strokeRect(-11, -11, 22, 22); ctx.restore();
+    }
+    // Cyan roundel with the white keyhole, then SBI reading up the strap.
+    ctx.fillStyle = "#00a9e0";
+    ctx.beginPath(); ctx.arc(64, 56, 27, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#ffffff";
-    ctx.beginPath(); ctx.arc(30, y + 78, 9, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#0a4c97";
-    ctx.beginPath(); ctx.arc(30, y + 74, 3.2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillRect(28.2, y + 74, 3.6, 9);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "800 26px Arial, sans-serif";
-    ctx.fillText("SBI", 62, y + 88);
+    ctx.beginPath(); ctx.arc(64, 48, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(58, 52); ctx.lineTo(70, 52); ctx.lineTo(67.5, 72); ctx.lineTo(60.5, 72); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    ctx.font = "9px Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("The banker to every Indian", 64, 108);
+    vText(ctx, "SBI", 64, 152, "800 46px Arial, sans-serif", "#ffffff");
+    vText(ctx, "Service | Transparency | Ethics", 42, 262, "600 17px Arial, sans-serif", "#ffffff");
+    vText(ctx, "Politeness | Sustainability", 66, 262, "600 17px Arial, sans-serif", "#ffd23e");
+    vText(ctx, "Digital First", 46, 340, "700 27px Arial, sans-serif", "#ff9f1c");
+    vText(ctx, "Nation Always", 80, 352, "700 24px Arial, sans-serif", "#7ee081");
+    vText(ctx, "Customer First", 58, 438, "700 27px Arial, sans-serif", "#ffffff");
+  } else if (variant === 2) {
+    ctx.fillStyle = "#0a55ad";
+    ctx.fillRect(0, 0, W, H);
+    const edge = ctx.createLinearGradient(W - 18, 0, W, 0);
+    edge.addColorStop(0, "rgba(163,28,114,0)");
+    edge.addColorStop(1, "rgba(163,28,114,0.9)");
+    ctx.fillStyle = edge;
+    ctx.fillRect(W - 18, 0, 18, H);
+    vText(ctx, "SBI", 56, 128, "800 40px Arial, sans-serif", "#ffffff");
+    ctx.fillStyle = "#00a9e0";
+    ctx.beginPath(); ctx.arc(56, 58, 15, 0, Math.PI * 2); ctx.fill();
+  } else {
+    const grad = ctx.createLinearGradient(0, 0, W, 0);
+    grad.addColorStop(0, "#0a4c97");
+    grad.addColorStop(0.5, "#1265bd");
+    grad.addColorStop(1, "#0a4c97");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(194,24,91,0.5)";
+    ctx.fillRect(0, 120, W, 26);
+    ctx.fillRect(0, 372, W, 26);
+    ctx.textAlign = "center";
+    for (const y of [40, 296]) {
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(38, y + 30, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#0a4c97";
+      ctx.beginPath(); ctx.arc(38, y + 26, 3.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(36.2, y + 26, 3.6, 9);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 28px Arial, sans-serif";
+      ctx.fillText("SBI", 74, y + 40);
+    }
+    ctx.fillStyle = "rgba(255,255,255,0.5)";
+    ctx.font = "10px Arial, sans-serif";
+    vText(ctx, "Digital First · Customer First", 64, 225, "10px Arial, sans-serif", "rgba(255,255,255,0.55)");
   }
-  ctx.fillStyle = "rgba(255,255,255,0.5)";
-  ctx.font = "9px Arial, sans-serif";
-  ctx.fillText("Digital First · Customer First", W / 2, 132);
-  ctx.fillText("Digital First · Customer First", W / 2, 260 - 14);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(1, 1.25);
+  tex.repeat.set(1, variant === 1 ? 1.15 : variant === 2 ? 2 : 1.25);
   tex.anisotropy = 4;
   return tex;
 }
 
-let strapMat: THREE.MeshStandardMaterial | null = null;
-const strapMaterial = (): THREE.MeshStandardMaterial => {
-  if (!strapMat) strapMat = new THREE.MeshStandardMaterial({ map: strapTexture(), roughness: 0.85, metalness: 0 });
-  return strapMat;
+const strapMats = new Map<number, THREE.MeshStandardMaterial>();
+const strapMaterial = (variant: number): THREE.MeshStandardMaterial => {
+  let m = strapMats.get(variant);
+  if (!m) {
+    m = new THREE.MeshStandardMaterial({ map: strapTexture(variant), roughness: 0.85, metalness: 0 });
+    strapMats.set(variant, m);
+  }
+  return m;
 };
 const metalMat = new THREE.MeshStandardMaterial({ color: 0xb9c1c9, roughness: 0.35, metalness: 0.85 });
 const holderSideMat = new THREE.MeshStandardMaterial({ color: 0x0d4f96, roughness: 0.55, metalness: 0 });
 const holderBackMat = new THREE.MeshStandardMaterial({ color: 0xcfdfef, roughness: 0.7, metalness: 0 });
-const cardGeo = new THREE.BoxGeometry(0.078, 0.118, 0.0045);
-const ringGeo = new THREE.TorusGeometry(0.01, 0.0022, 8, 20);
+const cardGeo = new THREE.BoxGeometry(0.078, 0.118, 0.007);
+const ringGeo = new THREE.TorusGeometry(0.0105, 0.0022, 8, 20);
+const crimpGeo = new THREE.BoxGeometry(0.027, 0.038, 0.008);
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 /** A flat strap segment between two points of the mount space. */
-function strapBetween(a: THREE.Vector3, b: THREE.Vector3, origin: THREE.Vector3): THREE.Mesh {
+function strapBetween(a: THREE.Vector3, b: THREE.Vector3, origin: THREE.Vector3, mat: THREE.Material): THREE.Mesh {
   const dir = b.clone().sub(a);
   const len = dir.length();
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.02, len, 0.0022), strapMaterial());
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.021, len, 0.0022), mat);
   m.position.copy(a).add(b).multiplyScalar(0.5).sub(origin);
   dir.normalize();
   // Flat against the chest: width across, thickness along the mount's +z.
@@ -245,38 +335,55 @@ function strapBetween(a: THREE.Vector3, b: THREE.Vector3, origin: THREE.Vector3)
 }
 
 /**
- * The lanyard and card in mount space: origin at the card's top centre, +z out
- * of the chest. The pivot is at the neck loop; hanging the mount from the
- * chest bone puts the strap ends at the sides of the neck and the card flat
- * on the chest, swinging a few degrees about the pivot as the wearer moves.
+ * The lanyard and card in mount space: origin at the chest where the mount
+ * sits, +z out of the chest. The pivot is at the neck loop; hanging the mount
+ * from the chest bone puts the strap ends at the sides of the neck, the metal
+ * crimp and ring centred over the card's slot, and the card leaning back on
+ * the chest below, swinging a few degrees about the pivot as the wearer moves.
  */
-export function buildIdCard(info: IdCardInfo): { mount: THREE.Group; pivot: THREE.Group } {
+export function buildIdCard(info: IdCardInfo, strap = 1): { mount: THREE.Group; pivot: THREE.Group; repaintFace: (img: HTMLImageElement) => void } {
   const mount = new THREE.Group();
   mount.name = "idcard";
   const pivot = new THREE.Group();
-  const neck = V(0, 0.135, -0.12);
+  const neck = V(0, 0.135, -0.105);
   pivot.position.copy(neck);
   mount.add(pivot);
+  const mat = strapMaterial(strap);
 
-  const topL = V(-0.065, 0.135, -0.12), topR = V(0.065, 0.135, -0.12);
-  const botL = V(-0.016, -0.05, 0.002), botR = V(0.016, -0.05, 0.002);
-  const back = V(0, 0.15, -0.18);
+  const topL = V(-0.065, 0.135, -0.105), topR = V(0.065, 0.135, -0.105);
+  const botL = V(-0.016, -0.12, 0.028), botR = V(0.016, -0.12, 0.028);
+  const back = V(0, 0.15, -0.17);
   pivot.add(
-    strapBetween(topL, botL, neck),
-    strapBetween(topR, botR, neck),
-    strapBetween(topL, back, neck),
-    strapBetween(topR, back, neck)
+    strapBetween(topL, botL, neck, mat),
+    strapBetween(topR, botR, neck, mat),
+    strapBetween(topL, back, neck, mat),
+    strapBetween(topR, back, neck, mat)
   );
 
+  // Metal crimp over the folded strap ends, then the ring through the slot.
+  const crimp = new THREE.Mesh(crimpGeo, metalMat);
+  crimp.position.copy(V(0, -0.104, 0.03).sub(neck));
+  crimp.rotation.x = 0.12;
+  crimp.castShadow = true;
+  pivot.add(crimp);
   const ring = new THREE.Mesh(ringGeo, metalMat);
-  ring.position.copy(V(0, -0.062, 0.004).sub(neck));
+  ring.position.copy(V(0, -0.132, 0.03).sub(neck));
   ring.castShadow = true;
   pivot.add(ring);
 
-  const face = new THREE.MeshStandardMaterial({ map: cardTexture(info), roughness: 0.55, metalness: 0, transparent: true, alphaTest: 0.4 });
-  const card = new THREE.Mesh(cardGeo, [holderSideMat, holderSideMat, holderSideMat, holderSideMat, face, holderBackMat]);
-  card.position.copy(V(0, -0.124, 0.003).sub(neck));
+  const faceMat = new THREE.MeshStandardMaterial({ map: cardTexture(info), roughness: 0.55, metalness: 0, transparent: true, alphaTest: 0.4 });
+  const card = new THREE.Mesh(cardGeo, [holderSideMat, holderSideMat, holderSideMat, holderSideMat, faceMat, holderBackMat]);
+  card.position.copy(V(0, -0.194, 0.029).sub(neck));
   card.castShadow = true;
   pivot.add(card);
-  return { mount, pivot };
+  return {
+    mount,
+    pivot,
+    repaintFace: (img) => {
+      const tex = cardTexture(info, img);
+      faceMat.map?.dispose();
+      faceMat.map = tex;
+      faceMat.needsUpdate = true;
+    },
+  };
 }

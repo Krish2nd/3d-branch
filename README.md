@@ -38,6 +38,25 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R114) — Identity cards leaned on the chest, own-face photos, sample-true strap
+
+Against close-up samples of the real lanyard and holder: the strap
+drop is lengthened again and the card now leans back onto the
+chest (bottom resting, top held by the strap) instead of hanging
+in the air. The strap print is rebuilt from the samples — big SBI
+roundel, vertical slogan text, diagonal magenta block — with the
+metal crimp and ring at the holder's slot, and the holder is
+chunkier. Each wearer's card photograph is now their own face
+(portraits rendered from the five staff models).
+
+The strap ships in the sample-faithful print; two plainer alternates
+are kept switchable and were rendered for review.
+
+Verified: typecheck clean; rendered headlessly with the game's own
+staff avatars in all three strap variants (standing man and woman,
+seated at a desk) — card clear of the chest curve, own-face photos
+on the cards, text legible.
+
 ### 27 December 2026 (R113) — Identity cards: longer hang, truer card face
 
 The lanyard drop is lengthened so the card rests at mid-chest

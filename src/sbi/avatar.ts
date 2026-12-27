@@ -241,7 +241,7 @@ export class Avatar {
     if (this.idPivot) {
       const sp = THREE.MathUtils.clamp(speed, 0, 2);
       const ph = now * 7.0 + this.seed * 1.7;
-      const tx = 0.035 + Math.sin(ph) * 0.045 * sp + Math.sin(now * 1.3 + this.seed) * 0.006;
+      const tx = 0.055 + Math.sin(ph) * 0.045 * sp + Math.sin(now * 1.3 + this.seed) * 0.006;
       const tz = Math.sin(ph * 0.5 + 1.3) * 0.03 * sp;
       this.idPivot.rotation.x = THREE.MathUtils.damp(this.idPivot.rotation.x, tx, 8, dt);
       this.idPivot.rotation.z = THREE.MathUtils.damp(this.idPivot.rotation.z, tz, 8, dt);
@@ -273,14 +273,19 @@ export class Avatar {
         : new THREE.Vector3(1, 0, 0);
       const fwd = new THREE.Vector3().crossVectors(left, up).normalize();
       const trueUp = new THREE.Vector3().crossVectors(fwd, left).normalize();
-      const { mount, pivot } = buildIdCard(this.opts.idCard!);
+      const { mount, pivot, repaintFace } = buildIdCard(this.opts.idCard!, this.opts.idCard!.strap ?? 1);
       this.idPivot = pivot;
-      mount.position.copy(spine2).addScaledVector(trueUp, 0.06).addScaledVector(fwd, 0.18);
+      mount.position.copy(spine2).addScaledVector(trueUp, 0.06).addScaledVector(fwd, 0.185);
       mount.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, trueUp, fwd));
       const bone = rig.getBone("Bip01 Spine2") ?? rig.getBone("Bip01 Spine1") ?? rig.getBone("Bip01 Spine");
       if (!bone) return;
       this.group.add(mount);
       bone.attach(mount);
+      // The wearer's own portrait on the card, once it has loaded.
+      const face = new Image();
+      face.onload = () => repaintFace(face);
+      face.onerror = () => undefined;
+      face.src = new URL(`./models/idfaces/${this.file.replace(/\.glb$/, ".png")}`, document.baseURI).href;
     } catch {
       this.idPivot = undefined;
     }
