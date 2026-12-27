@@ -350,13 +350,12 @@ export function buildIdCard(info: IdCardInfo, strap = 1): { mount: THREE.Group; 
   mount.add(pivot);
   const mat = strapMaterial(strap);
 
-  const topL = V(-0.064, 0.138, -0.108), topR = V(0.064, 0.138, -0.108);
+  const topL = V(-0.070, 0.138, -0.105), topR = V(0.070, 0.138, -0.105);
   // Straight runs from the neck sides down to ONE join point inside the
-  // crimp: both ends loop through the metal together, as on a real lanyard.
-  // (A bowed mid-chest drape was tried in R115 and read as a crease/fold —
-  // the straight hang, with the card leaning back on the chest, is the
-  // worn-in look.)
-  const join = V(0, -0.117, 0.030);
+  // crimp: both ends loop through the metal together, as on a real lanyard,
+  // pulled in close so the strap lies flat on the chest — the sample-B
+  // wearing the visitor picked after seeing four rendered options.
+  const join = V(0, -0.110, 0.022);
   const back = V(0, 0.15, -0.17);
   pivot.add(
     strapBetween(topL, join, neck, mat),
@@ -367,18 +366,18 @@ export function buildIdCard(info: IdCardInfo, strap = 1): { mount: THREE.Group; 
 
   // Metal crimp over the folded strap ends, then the ring through the slot.
   const crimp = new THREE.Mesh(crimpGeo, metalMat);
-  crimp.position.copy(V(0, -0.104, 0.03).sub(neck));
+  crimp.position.copy(V(0, -0.097, 0.022).sub(neck));
   crimp.rotation.x = 0.12;
   crimp.castShadow = true;
   pivot.add(crimp);
   const ring = new THREE.Mesh(ringGeo, metalMat);
-  ring.position.copy(V(0, -0.132, 0.03).sub(neck));
+  ring.position.copy(V(0, -0.125, 0.022).sub(neck));
   ring.castShadow = true;
   pivot.add(ring);
 
   const faceMat = new THREE.MeshStandardMaterial({ map: cardTexture(info), roughness: 0.55, metalness: 0, transparent: true, alphaTest: 0.4 });
   const card = new THREE.Mesh(cardGeo, [holderSideMat, holderSideMat, holderSideMat, holderSideMat, faceMat, holderBackMat]);
-  card.position.copy(V(0, -0.194, 0.029).sub(neck));
+  card.position.copy(V(0, -0.187, 0.021).sub(neck));
   card.castShadow = true;
   pivot.add(card);
   return {

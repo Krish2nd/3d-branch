@@ -38,6 +38,14 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R118) — Strap sample B chosen: straight, pulled in to the chest
+
+You picked B from the four rendered samples: straight strap
+runs with both ends joined at one point in the crimp, pulled in
+close to the chest so it lies flat when seated or leaning. B is
+now the only strap geometry — the sample variants are removed.
+Verified on standing and seated staff.
+
 ### 27 December 2026 (R117) — Eva and announcements pitched right down (0.3 / 0.4)
 
 At the visitor's request Eva's welcome voice is now 0.30 and the
