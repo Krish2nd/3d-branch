@@ -7,6 +7,8 @@ export interface Collider {
   label?: string;
   isDoor?: boolean;
   solidOnly?: boolean;
+  /** A desk, counter or table: blocks like a wall, but its top can never be stood on. */
+  noStand?: boolean;
   /** A turned footprint (cars): tighter than the box, which then only bounds it. */
   obb?: { x: number; z: number; sin: number; cos: number; half: number; side: number };
 }

@@ -245,7 +245,7 @@ function classroom({ env, mats, staffPosts, sitters }: Room, root: THREE.Object3
   p.box(m.woodDark, 0.1, 1.04, 0.1, 0, 0.52, 0);
   p.box(m.woodDark, 0.46, 0.04, 0.36, 0, 0.02, 0);
   p.box(m.paper, 0.22, 0.01, 0.3, 0, 1.092, 0, 0.18);
-  placeCollider(env, -7.3, Y, -11.95, SOUTH, 0.55, 0.42, 1.1, "lectern");
+  placeCollider(env, -7.3, Y, -11.95, SOUTH, 0.55, 0.42, 1.1, "lectern", { noStand: true });
   staffPosts.push({ x: -6.7, y: Y, z: -12.35, rotY: -0.35, state: "stand", style: "formal", female: false, waveOnApproach: true, job: "trainer" });
 
   // Two rows, with the way in through the middle

@@ -144,7 +144,11 @@ export function overlapsAt(
   const maxY = y + height;
   for (const c of cands) {
     if (!c.enabled) continue;
-    if (c.max.y <= minY + 0.001 || c.min.y >= maxY - 0.001) continue;
+    // A desk/counter top can never be stepped onto: it blocks at any height
+    // below its top (only skipped once the feet are already above the top).
+    if (c.noStand) {
+      if (y >= c.max.y - 0.001 || c.min.y >= maxY - 0.001) continue;
+    } else if (c.max.y <= minY + 0.001 || c.min.y >= maxY - 0.001) continue;
     if (distSq(c, x, z) < r * r) return c;
   }
   return null;
@@ -216,6 +220,7 @@ export function supportHeight(hash: SpatialHash, x: number, z: number, feetY: nu
   let best = baseGround;
   for (const c of cands) {
     if (!c.enabled) continue;
+    if (c.noStand) continue; // a desktop or counter top is never standing room
     // Require meaningful footprint contact
     if (distSq(c, x, z) > 0.09) continue;
     const top = c.max.y;
@@ -249,7 +254,7 @@ export function moveBody(
       } else if (b.grounded) {
         // check step-up onto low obstacle
         const top = hit.max.y;
-        if (top - b.pos.y <= stepUp + 0.001) {
+        if (!hit.noStand && top - b.pos.y <= stepUp + 0.001) {
           // find headroom above step
           const headClear = !overlapsAt(hash, nx, top + 0.01, b.pos.z, b.radius, b.height, 0.02);
           if (headClear) {
@@ -267,7 +272,7 @@ export function moveBody(
         b.pos.z = nz;
       } else if (b.grounded) {
         const top = hit.max.y;
-        if (top - b.pos.y <= stepUp + 0.001) {
+        if (!hit.noStand && top - b.pos.y <= stepUp + 0.001) {
           const headClear = !overlapsAt(hash, b.pos.x, top + 0.01, nz, b.radius, b.height, 0.02);
           if (headClear) {
             b.pos.z = nz;
@@ -329,6 +334,23 @@ export function resolveVertical(
     } else {
       b.grounded = b.pos.y - support < 0.03 && b.vel.y === 0;
     }
+  }
+
+  // Someone who jumped over a desk and fell inside its footprint must not end
+  // up standing inside the furniture: slide them out to the nearest edge.
+  const near = hash.query(b.pos.x - 1.2, b.pos.z - 1.2, b.pos.x + 1.2, b.pos.z + 1.2, tmpSet);
+  for (const c of near) {
+    if (!c.enabled || !c.noStand) continue;
+    if (b.pos.y >= c.max.y - 0.05) continue;
+    if (distSq(c, b.pos.x, b.pos.z) > (b.radius * 0.6) ** 2) continue;
+    const push = b.radius + 0.02;
+    const toL = b.pos.x - (c.min.x - push), toR = c.max.x + push - b.pos.x;
+    const toN = b.pos.z - (c.min.z - push), toF = c.max.z + push - b.pos.z;
+    const m = Math.min(toL, toR, toN, toF);
+    if (m === toL) b.pos.x = c.min.x - push;
+    else if (m === toR) b.pos.x = c.max.x + push;
+    else if (m === toN) b.pos.z = c.min.z - push;
+    else b.pos.z = c.max.z + push;
   }
 }
 

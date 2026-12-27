@@ -77,12 +77,12 @@ export class Placer {
 
 }
 
-export function placeCollider(env: PropEnv, x: number, y: number, z: number, rotY: number, w: number, d: number, h: number, label: string): void {
+export function placeCollider(env: PropEnv, x: number, y: number, z: number, rotY: number, w: number, d: number, h: number, label: string, extra?: { noStand?: boolean }): void {
   const c = Math.abs(Math.cos(rotY));
   const s = Math.abs(Math.sin(rotY));
   const ww = w * c + d * s;
   const dd = w * s + d * c;
-  env.b.solid(x, y, z, ww, h, dd, label);
+  env.b.solid(x, y, z, ww, h, dd, label, extra);
 }
 
 export function aoUnder(env: PropEnv, x: number, y: number, z: number, rotY: number, w: number, d: number): void {
@@ -275,7 +275,7 @@ export function coffeeTable(env: PropEnv, x: number, y: number, z: number, group
     for (const sz of [-0.26, 0.26]) p.box(m.chrome, 0.04, 0.42, 0.04, sx, 0.21, sz);
   p.box(m.paper, 0.24, 0.025, 0.3, -0.22, 0.46, 0.04, 0, 0.15, 0);
   p.box(m.sbiBlue, 0.2, 0.02, 0.26, 0.24, 0.46, -0.06, 0, -0.1, 0);
-  placeCollider(env, x, y, z, 0, 1.22, 0.66, 0.45, "coffee table");
+  placeCollider(env, x, y, z, 0, 1.22, 0.66, 0.45, "coffee table", { noStand: true });
   aoUnder(env, x, y, z, 0, 1.5, 0.95);
 }
 
@@ -306,7 +306,7 @@ export function workstation(env: PropEnv, x: number, y: number, z: number, rotY:
   // small files & phone
   p.box(m.sbiBlue, 0.22, 0.08, 0.3, -0.42, 0.795, 0.12);
   p.box(m.plasticDark, 0.2, 0.06, 0.2, w / 2 - 0.2, 0.78, 0.14);
-  placeCollider(env, x, y, z, rotY, w, d, 1.05, "workstation");
+  placeCollider(env, x, y, z, rotY, w, d, 1.05, "workstation", { noStand: true });
   aoUnder(env, x, y, z, rotY, w + 0.4, d + 0.5);
 }
 
@@ -328,7 +328,7 @@ export function execDesk(env: PropEnv, x: number, y: number, z: number, rotY: nu
   p.box(m.plasticDark, 0.05, 0.18, 0.04, 0.3, 0.88, -0.2);
   p.box(m.plasticDark, 0.42, 0.02, 0.14, 0.28, 0.79, -0.32);
   p.box(m.woodDark, 0.3, 0.14, 0.02, -0.45, 0.85, 0.42);
-  placeCollider(env, x, y, z, rotY, w, d, 1.1, "executive desk");
+  placeCollider(env, x, y, z, rotY, w, d, 1.1, "executive desk", { noStand: true });
   aoUnder(env, x, y, z, rotY, w + 0.4, d + 0.5);
 }
 
@@ -339,7 +339,7 @@ export function cabinetCredenza(env: PropEnv, x: number, y: number, z: number, r
   p.box(m.wood, w, h - 0.06, d, 0, 0.06 + (h - 0.06) / 2, 0);
   p.box(m.woodDark, w + 0.02, 0.04, d + 0.02, 0, h, 0);
   for (const sx of [-w * 0.24, w * 0.24]) p.box(m.chrome, 0.03, 0.2, 0.02, sx, h * 0.58, d / 2 + 0.01);
-  placeCollider(env, x, y, z, rotY, w, d, h, "credenza");
+  placeCollider(env, x, y, z, rotY, w, d, h, "credenza", { noStand: true });
   aoUnder(env, x, y, z, rotY, w + 0.3, d + 0.3);
 }
 

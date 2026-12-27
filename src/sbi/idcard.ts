@@ -350,12 +350,18 @@ export function buildIdCard(info: IdCardInfo, strap = 1): { mount: THREE.Group; 
   mount.add(pivot);
   const mat = strapMaterial(strap);
 
-  const topL = V(-0.065, 0.135, -0.105), topR = V(0.065, 0.135, -0.105);
-  const botL = V(-0.016, -0.12, 0.028), botR = V(0.016, -0.12, 0.028);
+  const topL = V(-0.064, 0.138, -0.108), topR = V(0.064, 0.138, -0.108);
+  // The strap hangs loosely on the chest: bowed out at mid-chest (a touch
+  // uneven side to side, as a worn lanyard sits), and BOTH ends meet at ONE
+  // point inside the crimp — the way a real strap loops through the metal.
+  const midL = V(-0.103, 0.008, 0.030), midR = V(0.099, -0.004, 0.036);
+  const join = V(0, -0.117, 0.030);
   const back = V(0, 0.15, -0.17);
   pivot.add(
-    strapBetween(topL, botL, neck, mat),
-    strapBetween(topR, botR, neck, mat),
+    strapBetween(topL, midL, neck, mat),
+    strapBetween(midL, join, neck, mat),
+    strapBetween(topR, midR, neck, mat),
+    strapBetween(midR, join, neck, mat),
     strapBetween(topL, back, neck, mat),
     strapBetween(topR, back, neck, mat)
   );

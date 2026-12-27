@@ -38,6 +38,22 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R115) — Strap joined at one point and draped; no standing on desks; lecture stays in its hall; Eva's voice lowered
+
+Four fixes from close-up testing. The lanyard strap now hangs
+loosely on the chest with a natural mid-chest bend, and both ends
+meet at ONE point inside the metal crimp, the way a real strap
+loops through it — no longer two separate ends or a straight
+stick. Staff tables, desks and counters can no longer be jumped
+or stepped onto by anyone: they block like walls, and anyone who
+drops over one slides out to the nearest edge instead of ending
+up standing inside the furniture. Sanjay's conference-hall lesson
+is now heard only inside the hall itself — stepping out through
+the door silences it at once instead of carrying across the
+corridor. And Eva's welcome voice is pitched lower (the forced
+high-pitch fallback on phones without a female voice is softened
+too).
+
 ### 27 December 2026 (R114) — Identity cards leaned on the chest, own-face photos, sample-true strap
 
 Against close-up samples of the real lanyard and holder: the strap

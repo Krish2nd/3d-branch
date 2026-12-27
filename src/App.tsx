@@ -2611,8 +2611,22 @@ export default function App() {
         {
           const trainer = npcs.at("trainer");
           if (trainer) {
-            const inHall = Math.abs(player.pos.y - trainer.pos.y) < 2 && Math.hypot(player.pos.x - trainer.pos.x, player.pos.z - trainer.pos.z) < 9.5;
-            if (!inHall) lecturePage = -1;
+            // The hall itself: glass south wall z=-8.6 with the door at x=-9.6,
+            // east glass at x=-4.9, west wall x≈-14.7, screen wall to the north.
+            // The lesson is heard only inside the room — stepping out through
+            // the door silences it at once instead of carrying across the corridor.
+            const inHall = Math.abs(player.pos.y - trainer.pos.y) < 2
+              && player.pos.x > -14.5 && player.pos.x < -5.1
+              && player.pos.z > -14.5 && player.pos.z < -8.75;
+            if (!inHall) {
+              if (lecturePage !== -1) {
+                lecturePage = -1;
+                if (guide.speakingUntil <= performance.now() / 1000) audio.stopSpeech();
+                trainer.talkUntil = 0;
+                trainer.avatar.arms = null;
+                trainer.avatar.silence(t);
+              }
+            }
             else if (!talkRef.current && !deskRef.current && guide.speakingUntil <= performance.now() / 1000) {
               const page = Math.floor(t / 14) % LECTURE.length;
               if (page !== lecturePage) {

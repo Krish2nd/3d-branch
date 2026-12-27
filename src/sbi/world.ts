@@ -834,7 +834,7 @@ export function buildWorld(events: BranchEvents): World {
     boxSolid(m.steel, -1.05, 1.05, 0.82, 0.86, -11.75, -10.85, "GF", "inspection table", true, false);
     for (const lx of [-0.95, 0.95])
       for (const lz of [-11.65, -10.95]) b.box(m.steelDark, 0.06, 0.82, 0.06, lx, 0.41, lz, { group: "GF" });
-    b.solid(0, 0, -11.3, 2.1, 0.86, 0.9, "inspection table");
+    b.solid(0, 0, -11.3, 2.1, 0.86, 0.9, "inspection table", { noStand: true });
     visitorChair(env, -1.55, 0, -11.3, EAST, "GF");
     visitorChair(env, 1.55, 0, -11.3, WEST, "GF");
   }
@@ -865,7 +865,7 @@ export function buildWorld(events: BranchEvents): World {
     b.box(m.sbiGold, 0.02, 0.02, 10.8, 18.76, STEP - 0.01, -3.1, { group: "GF", shadow: false });
     b.solid(18.08, 0, -3.1, 1.35, STEP, 10.8, "teller step");
     b.box(m.woodLight, 0.34, 0.04, 10.8, 17.55, 0.74 + STEP, -3.1, { group: "GF" });
-    b.solid(16.9, 0, -3.1, 1.2, 1.12, 10.8, "teller counter");
+    b.solid(16.9, 0, -3.1, 1.2, 1.12, 10.8, "teller counter", { noStand: true });
     const bayZ = [-7.3, -5.1, -2.9, -0.7, 1.3];
     const labels = [
       ["1 • WITHDRAWAL", "Cash Withdrawal"],
@@ -893,7 +893,7 @@ export function buildWorld(events: BranchEvents): World {
     b.solid(16.4, 1.12, -3.05, 0.12, 1.56, 10.8, "counter glass");
     b.box(m.granite, 0.34, 0.05, 1.8, 16.1, 0.78, 1.3, { group: "GF" });
     b.box(m.wood, 0.04, 0.76, 1.8, 15.95, 0.38, 1.3, { group: "GF" });
-    b.solid(16.1, 0, 1.3, 0.34, 0.81, 1.8, "lowered priority counter");
+    b.solid(16.1, 0, 1.3, 0.34, 0.81, 1.8, "lowered priority counter", { noStand: true });
   }
 
   // ---------------- 24×7 ATM Lobby ----------------
@@ -990,7 +990,7 @@ export function buildWorld(events: BranchEvents): World {
       b.box(m.sbiBlue, 0.012, 0.012, 0.15, x + dx + 0.04, 1.112, z + 0.12, { group: "GF" });
     }
     hangingSign(env, 1.9, 0.42, mats.sign("FORMS & SLIPS", "Fill in, then go to the counter", { logo: false, fs: 0.75 }), x, 3.25, z, SOUTH, 4.85, "GF");
-    b.solid(x, 0, z, 2.16, 1.38, 0.7, "writing desk");
+    b.solid(x, 0, z, 2.16, 1.38, 0.7, "writing desk", { noStand: true });
     thing("forms", x, 0, z, 2.2, 1.5, 0.8);
   }
 
@@ -1018,7 +1018,7 @@ export function buildWorld(events: BranchEvents): World {
 
   b.box(m.wood, 3.2, 0.95, 0.78, 10.6, 0.475, -8.1, { group: "GF" });
   b.box(m.granite, 3.3, 0.05, 0.85, 10.6, 0.975, -8.1, { group: "GF" });
-  b.solid(10.6, 0, -8.1, 3.2, 1.0, 0.78, "YONO assistance desk");
+  b.solid(10.6, 0, -8.1, 3.2, 1.0, 0.78, "YONO assistance desk", { noStand: true });
   taskChair(env, 12.85, 0, -8.1, WEST, "GF");
   staffPosts.push({ x: 12.85, y: 0, z: -8.1, rotY: WEST, state: "sit", style: "formal", female: false, waveOnApproach: true, job: "yono" });
   flushSign(4.2, 0.7, mats.sign("YONO • DIGITAL ASSISTANCE", "Open Savings Account on YONO • UPI", { logo: true, fs: 0.72 }), 10.6, 2.35, -8.5, 0, 1, "GF");
