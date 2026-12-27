@@ -38,6 +38,14 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R132) — Interact button now same size as the others
+
+The big 68px tap button is now 50px like Wave, Jump and Run,
+so the corner cluster is an even 2×2 grid with a uniform 12px
+gap between every pair of neighbours in both states — hiding
+or showing Interact is just the slide, no column resizing.
+(The Brake button stays big while driving.)
+
 ### 27 December 2026 (R131) — Voice-volume slider removed
 
 The slider under Practice banking is gone at the visitor's

@@ -4060,12 +4060,11 @@ export default function App() {
               )}
               {!sheetOpen && !driving && (
                 <div className="hud-actions absolute z-20">
-                  {/* 2x2 grid: Wave/Jump left, Run/tap right. Uniform 12px gaps in
-                      both states: the right column narrows 68px->50px (animated)
-                      when Interact hides, Run aligns to its left edge (not centred
-                      over the big tap button), and Wave+Run glide via transforms so
-                      all three buttons nestle flush into the corner. */}
-                  <div className={`grid items-end gap-3 transition-[grid-template-columns] duration-200 ${canInteract ? "grid-cols-[50px_68px]" : "grid-cols-[50px_50px]"}`}>
+                  {/* 2x2 grid of equal 50px buttons (tap included): uniform 12px gaps
+                      in both states. When Interact hides, its slot collapses and
+                      Wave+Run glide via transforms so all three buttons nestle
+                      flush into the corner. */}
+                  <div className="grid grid-cols-[50px_50px] items-end gap-3">
                     <div className={`transition-transform duration-200 ${canInteract ? "" : "translate-x-[62px]"}`}>
                       <TouchAction icon="wave" label="Wave" onPress={() => G.current?.wave()} />
                     </div>
@@ -4082,11 +4081,10 @@ export default function App() {
                       />
                     </div>
                     <TouchAction icon="jump" label="Jump" onPress={() => G.current?.keys.add("Space")} onRelease={() => G.current?.keys.delete("Space")} />
-                    <div className={`flex justify-center transition-all duration-200 ${canInteract ? "h-[68px]" : "h-0"}`}>
+                    <div className={`flex justify-center transition-all duration-200 ${canInteract ? "h-[50px]" : "h-0"}`}>
                       <TouchAction
                         icon="tap"
                         label="Interact"
-                        big
                         lit={canInteract}
                         inert={!canInteract}
                         className={canInteract ? "duration-200" : "pointer-events-none scale-75 opacity-0 duration-200"}
