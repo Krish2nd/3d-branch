@@ -416,6 +416,23 @@ export default function App() {
   const [inBranch, setInBranch] = useState(false);
   const inBranchRef = useRef(false);
   const [carDetailOpen, setCarDetailOpen] = useState(false);
+  /** Landscape phones: the driving bar starts as a small speed chip. The
+      visitor's expand/collapse choice is remembered for the session;
+      portrait (and wider screens) always show the full bar. */
+  const landscapePhone = landscape && compact;
+  const [driveBarOpen, setDriveBarOpen] = useState(false);
+  const driveBarPrefRef = useRef<boolean | null>(null);
+  const wasDrivingRef = useRef(false);
+  const toggleDriveBar = (): void => {
+    const next = !driveBarOpen;
+    driveBarPrefRef.current = next;
+    setDriveBarOpen(next);
+  };
+  useEffect(() => {
+    const now = !!driving;
+    if (now && !wasDrivingRef.current && landscapePhone) setDriveBarOpen(driveBarPrefRef.current ?? false);
+    wasDrivingRef.current = now;
+  }, [driving, landscapePhone]);
   // The movement keys are a reminder for the first half minute; Help lists them all.
   const [showKeys, setShowKeys] = useState(true);
   useEffect(() => {
@@ -1548,6 +1565,7 @@ export default function App() {
         const showApplyingCard = applyingCardsShown < 3;
         let card: HTMLDivElement | null = null;
         let cardBg: HTMLDivElement | null = null;
+        let cardMsgTimer: number | null = null;
         if (showApplyingCard) {
           applyingCardsShown++;
           // A frosted-glass screen, not a black one: the world is
@@ -1562,9 +1580,19 @@ export default function App() {
           const tint = document.createElement("div");
           tint.style.cssText = "position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,20,44,.30),rgba(8,16,38,.42))";
           const pill = document.createElement("div");
-          pill.textContent = "Applying graphics\u2026";
-          pill.style.cssText = "position:absolute;left:50%;top:50%;translate:-50% -50%;padding:12px 20px;border-radius:999px;border:1px solid rgba(190,220,255,.45);background:linear-gradient(115deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 45%,rgba(255,255,255,0) 65%),linear-gradient(160deg,rgba(24,44,82,.42),rgba(9,18,36,.36));-webkit-backdrop-filter:blur(6px) saturate(1.3) brightness(1.05);backdrop-filter:blur(6px) saturate(1.3) brightness(1.05);color:#fff;font:600 15px system-ui;text-shadow:0 1px 8px rgba(3,8,20,.55);box-shadow:0 12px 32px rgba(2,6,18,.4),inset 0 1px 0 rgba(255,255,255,.3)";
+          const pillMsg = document.createElement("span");
+          pillMsg.textContent = "Applying graphics\u2026";
+          pill.appendChild(pillMsg);
+          pill.style.cssText = "position:absolute;left:50%;top:50%;translate:-50% -50%;padding:12px 20px;border-radius:999px;border:1px solid rgba(190,220,255,.45);background:linear-gradient(115deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 45%,rgba(255,255,255,0) 65%),linear-gradient(160deg,rgba(24,44,82,.42),rgba(9,18,36,.36));-webkit-backdrop-filter:blur(6px) saturate(1.3) brightness(1.05);backdrop-filter:blur(6px) saturate(1.3) brightness(1.05);color:#fff;font:600 15px system-ui;text-shadow:0 1px 8px rgba(3,8,20,.55);box-shadow:0 12px 32px rgba(2,6,18,.4),inset 0 1px 0 rgba(255,255,255,.3);min-width:250px;text-align:center";
           card.append(cardBg, tint, pill);
+          // The compile can take a few seconds: keep the pill talking in
+          // stages (like the opening card) instead of one frozen line.
+          const applyingLines = ["Adjusting resolution\u2026", "Working on textures\u2026", "Rebuilding shadows\u2026", "Refining details\u2026", "Polishing glass and reflections\u2026", "Almost done\u2026"];
+          let applyingLine = 0;
+          cardMsgTimer = window.setInterval(() => {
+            applyingLine = Math.min(applyingLine + 1, applyingLines.length - 1);
+            pillMsg.textContent = applyingLines[applyingLine];
+          }, 550);
           document.body.appendChild(card);
         }
         requestAnimationFrame(() => window.setTimeout(async () => {
@@ -1595,6 +1623,7 @@ export default function App() {
           } catch {
             /* anything left compiles on the next frames */
           } finally {
+            if (cardMsgTimer !== null) window.clearInterval(cardMsgTimer);
             if (card) {
               holdLoopShared = false;
               card.remove();
@@ -3899,6 +3928,13 @@ export default function App() {
           </div>
 
             {driving && !docked && (
+              landscapePhone && !driveBarOpen ? (
+              <button type="button" className="driving-bar driving-bar-mini glass" onClick={toggleDriveBar} aria-expanded={false} aria-label={tr("Show car controls", "कार नियंत्रण दिखाएं", "कार नियंत्रणे दाखवा")}>
+                <Icon name="wheel" solid className="h-4 w-4 shrink-0 text-link" />
+                <span ref={driveSpeedRef} className="shrink-0 font-semibold text-[#ffcf4d] tabular-nums">0 km/h</span>
+                <Icon name="next" className="h-4 w-4 -rotate-90 opacity-80" />
+              </button>
+              ) : (
               <div className="driving-bar glass" role="group" aria-label={tr("Driving", "गाड़ी चलाना", "गाडी चालवणे")}>
                 <Icon name="wheel" solid className="h-5 w-5 shrink-0 text-link" />
                 <span className="min-w-0 max-w-[130px] truncate font-semibold">{carName}</span>
@@ -3912,7 +3948,13 @@ export default function App() {
                 {aboard && <span className="speed">₹{seaEarned.toLocaleString("en-IN")}</span>}
                 {!isTouchDevice && <button className="btn btn-sm" title="Key H" onClick={() => G.current?.honk()}>{tr("Horn", "हॉर्न", "हॉर्न")}</button>}
                 <button className="btn btn-sm btn-go shrink-0" title="Key E" onClick={() => G.current?.leaveCar()}><Icon name="car" solid className="h-[18px] w-[18px]" />{tr("Get out", "बाहर निकलें", "बाहेर पडा")}</button>
+                {landscapePhone && (
+                  <button className="icon-btn !h-8 !w-8 shrink-0" aria-label={tr("Hide car controls", "कार नियंत्रण छिपाएं", "कार नियंत्रणे लपवा")} aria-expanded={true} onClick={toggleDriveBar}>
+                    <Icon name="next" className="h-4 w-4 rotate-90" />
+                  </button>
+                )}
               </div>
+              )
             )}
 
 

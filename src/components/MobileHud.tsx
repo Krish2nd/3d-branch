@@ -175,14 +175,6 @@ export function MobileMenu(p: MenuProps) {
 
       {!p.short && (
         <>
-          <button onClick={p.onPractice} className="hud-hero mb-3 flex w-full items-center gap-3.5 p-3.5 text-left text-white">
-            <Icon name="practice" solid className="h-8 w-8 shrink-0" />
-            <span className="flex-1">
-              <span className="block text-[17px] font-semibold leading-tight">Practice banking</span>
-              <span className="block text-sm leading-snug">Safety missions, ATM, counter, loans</span>
-            </span>
-            <Icon name="next" className="h-5 w-5" />
-          </button>
           {!p.simple && (
             <>
             <h3 className="mb-1.5 flex items-baseline gap-2 text-[15px] font-semibold">
@@ -206,6 +198,31 @@ export function MobileMenu(p: MenuProps) {
         </>
       )}
 
+      <div className="hud-seg mb-3 grid grid-cols-3" role="group" aria-label="Time of day">
+        {TIMES.map((t) => (
+          <button
+            key={t.time}
+            aria-pressed={p.sky === t.time}
+            onClick={() => p.onSky(t.time)}
+            className={`hud-seg-btn flex items-center justify-center gap-1.5 ${p.sky === t.time ? "is-on" : ""}`}
+          >
+            <Icon name={t.icon} solid={p.sky === t.time} className="h-5 w-5" />
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {!p.short && (
+          <button onClick={p.onPractice} className="hud-hero mb-3 flex w-full items-center gap-3.5 p-3.5 text-left text-white">
+            <Icon name="practice" solid className="h-8 w-8 shrink-0" />
+            <span className="flex-1">
+              <span className="block text-[17px] font-semibold leading-tight">Practice banking</span>
+              <span className="block text-sm leading-snug">Safety missions, ATM, counter, loans</span>
+            </span>
+            <Icon name="next" className="h-5 w-5" />
+          </button>
+      )}
+
       <div className="-mx-2">
         {!p.short && (
           <>
@@ -226,19 +243,6 @@ export function MobileMenu(p: MenuProps) {
         )}
       </div>
 
-      <div className="hud-seg my-3 grid grid-cols-3" role="group" aria-label="Time of day">
-        {TIMES.map((t) => (
-          <button
-            key={t.time}
-            aria-pressed={p.sky === t.time}
-            onClick={() => p.onSky(t.time)}
-            className={`hud-seg-btn flex items-center justify-center gap-1.5 ${p.sky === t.time ? "is-on" : ""}`}
-          >
-            <Icon name={t.icon} solid={p.sky === t.time} className="h-5 w-5" />
-            {t.label}
-          </button>
-        ))}
-      </div>
       <div className="-mx-2">
         <Switch icon="rain" label="Rain" on={p.rain} onClick={p.onRain} />
         <Switch icon={p.sound ? "sound" : "mute"} label="Sound and voice" on={p.sound} onClick={p.onSound} />
@@ -247,7 +251,7 @@ export function MobileMenu(p: MenuProps) {
         <Row icon="home" label="Start over" note="From the front" onClick={p.onStartOver} />
         <Row icon="sliders" label="Help and settings" onClick={p.onHelp} />
       </div>
-      <div className="pt-3 text-center text-[11px] text-ink-2">Version R105</div>
+      <div className="pt-3 text-center text-[11px] text-ink-2">Version R106</div>
       {p.freezeNote && <div className="pb-3 text-center text-[11px] text-ink-2">{p.freezeNote}</div>}
     </div>
   );

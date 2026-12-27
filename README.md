@@ -38,6 +38,29 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R106) — Menu order, talking graphics card, landscape speed chip
+
+Three device-reported UI fixes:
+
+- **Menu order:** Graphics quality → View mode → Time of day →
+  Practice banking. Day/Evening/Night used to sit below the rows
+  (scroll every time); Practice banking's hero button moves to
+  fourth, still above the profile rows.
+- **Vehicle bar in landscape phones starts collapsed** (the chosen
+  option of four): a small speed chip (wheel icon · speed · expand)
+  instead of the full-width bar. Tap it for the full bar (car name,
+  details, Get out, hide chevron); the choice is remembered for the
+  session. Portrait and wider screens are unchanged.
+- **Graphics switching talks:** the frosted "Applying graphics…"
+  pill now cycles stage lines every 550 ms — Adjusting resolution,
+  Working on textures, Rebuilding shadows, Refining details,
+  Polishing glass and reflections, Almost done — and holds the last
+  line until the compile finishes. Timer is cleared with the card.
+
+Verified: typecheck and build clean; menu order, chip CSS/rotation
+and stage lines confirmed present in the bundle. Visual check on
+device (menu scroll position, landscape chip, a graphics switch).
+
 ### 27 December 2026 (R105) — Measured seats: head under the roof, shoes behind the sill, hands on the model's own wheel
 
 Device screenshots after R104: the Revuelto driver's head poked
