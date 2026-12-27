@@ -38,6 +38,25 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R109) — Graphics card reverted; landscape chip kept
+
+At the visitor's request, the graphics-switching card goes back to
+exactly how it was before R106: one static "Applying graphics…"
+pill, shown only for the first three deliberate switches per
+session, then the direct path. Removed: the cycling/phase stage
+lines (R106/R107), the 1.4 s minimum card hold (R107), the
+every-switch card (R108), and the page self-reload on service-
+worker takeover (R108). The tier-switch code region is restored
+verbatim from R105.
+
+Kept, unchanged: the landscape-phone driving fix — speed chip
+docked bottom-right above the horn/wave buttons, tap to expand,
+session-remembered — and the R106 menu order.
+
+Verified: typecheck and build clean; bundle confirmed free of
+stage lines and the reload hook, with the original pill and the
+right-dock chip rule present.
+
 ### 27 December 2026 (R108) — Updates reach an open page; graphics card on every switch
 
 R107 was verified live (commit 83893eb, green Pages run, live

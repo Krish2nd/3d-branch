@@ -1413,6 +1413,7 @@ export default function App() {
       // warm-up ends, instead of switching underneath it.
       let pendingTier: QualityTier | null = null;
       let tierBusy = false;
+      let applyingCardsShown = 0;
       let bootWarmed = false;
       let modelsReady = false;
       const tick = () => new Promise<void>((r) => window.setTimeout(r, 0));
@@ -1551,27 +1552,21 @@ export default function App() {
         if (warmingEntry) { pendingTier = v; return; }
         if (tierBusy || v === quality.mode) return;
         tierBusy = true;
-        // Every deliberate switch shows the "Applying graphics…" glass:
-        // the sliced compiler builds the new tier's shader variants,
-        // yielding between batches, and the phase lines keep the wait
-        // visible. (Automatic tier steps elsewhere stay silent and take
-        // the direct path: apply, present once, compile the rest on the
-        // next frames.)
-        const showApplyingCard = true;
+        // Only the first three actual switches in a session show the
+        // "Applying graphics..." glass. Those are the switches that may
+        // need new shader variants built; the variants are built with
+        // the entry warm-up's sliced compiler, yielding between batches.
+        // After three switches the visited tiers' programs are cached
+        // and rendering is quick, so later switches return to the
+        // original direct path below: apply the tier and present once,
+        // with no glass and no held loop. The presenting frame compiles
+        // whatever any slices cannot reach (skinned/instanced real-scene
+        // variants) — a subset.
+        const showApplyingCard = applyingCardsShown < 3;
         let card: HTMLDivElement | null = null;
         let cardBg: HTMLDivElement | null = null;
-        let cardMsgTimer: number | null = null;
-        // Stage lines for the applying card, driven by the phases below (with
-        // a 400 ms ticker between them) so the pill always advances visibly.
-        const cardLines = ["Applying graphics\u2026", "Adjusting resolution\u2026", "Working on textures\u2026", "Rebuilding shadows\u2026", "Refining details\u2026", "Polishing glass and reflections\u2026", "Almost done\u2026"];
-        let cardLineIdx = 0;
-        let cardMsgEl: HTMLSpanElement | null = null;
-        let cardShownAt = 0;
-        const setCardLine = (i: number): void => {
-          cardLineIdx = Math.max(cardLineIdx, Math.min(i, cardLines.length - 1));
-          if (cardMsgEl) cardMsgEl.textContent = cardLines[cardLineIdx];
-        };
         if (showApplyingCard) {
+          applyingCardsShown++;
           // A frosted-glass screen, not a black one: the world is
           // snapshotted below (before the pixel-ratio resize clears the
           // canvas) and shown softly blurred behind a navy tint, with a
@@ -1584,16 +1579,9 @@ export default function App() {
           const tint = document.createElement("div");
           tint.style.cssText = "position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,20,44,.30),rgba(8,16,38,.42))";
           const pill = document.createElement("div");
-          const pillMsg = document.createElement("span");
-          pillMsg.textContent = "Applying graphics\u2026";
-          pill.appendChild(pillMsg);
-          cardMsgEl = pillMsg;
-          cardShownAt = performance.now();
-          pill.style.cssText = "position:absolute;left:50%;top:50%;translate:-50% -50%;padding:12px 20px;border-radius:999px;border:1px solid rgba(190,220,255,.45);background:linear-gradient(115deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 45%,rgba(255,255,255,0) 65%),linear-gradient(160deg,rgba(24,44,82,.42),rgba(9,18,36,.36));-webkit-backdrop-filter:blur(6px) saturate(1.3) brightness(1.05);backdrop-filter:blur(6px) saturate(1.3) brightness(1.05);color:#fff;font:600 15px system-ui;text-shadow:0 1px 8px rgba(3,8,20,.55);box-shadow:0 12px 32px rgba(2,6,18,.4),inset 0 1px 0 rgba(255,255,255,.3);min-width:250px;text-align:center";
+          pill.textContent = "Applying graphics\u2026";
+          pill.style.cssText = "position:absolute;left:50%;top:50%;translate:-50% -50%;padding:12px 20px;border-radius:999px;border:1px solid rgba(190,220,255,.45);background:linear-gradient(115deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 45%,rgba(255,255,255,0) 65%),linear-gradient(160deg,rgba(24,44,82,.42),rgba(9,18,36,.36));-webkit-backdrop-filter:blur(6px) saturate(1.3) brightness(1.05);backdrop-filter:blur(6px) saturate(1.3) brightness(1.05);color:#fff;font:600 15px system-ui;text-shadow:0 1px 8px rgba(3,8,20,.55);box-shadow:0 12px 32px rgba(2,6,18,.4),inset 0 1px 0 rgba(255,255,255,.3)";
           card.append(cardBg, tint, pill);
-          // Between phases, keep advancing (up to the last-but-one line;
-          // "Almost done" is set explicitly when the compile finishes).
-          cardMsgTimer = window.setInterval(() => setCardLine(Math.min(cardLineIdx + 1, cardLines.length - 2)), 400);
           document.body.appendChild(card);
         }
         requestAnimationFrame(() => window.setTimeout(async () => {
@@ -1618,24 +1606,16 @@ export default function App() {
                 }
               } catch { /* tinted glass alone still looks finished */ }
             }
-            setCardLine(1);
             quality.set(v);
-            setCardLine(2);
-            if (card) { setCardLine(3); await compileChunked(); setCardLine(6); }
+            if (card) await compileChunked();
             if (!disposed) presentOnce();
           } catch {
             /* anything left compiles on the next frames */
           } finally {
             if (card) {
               holdLoopShared = false;
-              // A warm compile can finish before one tick: hold the card to
-              // a minimum so the stage lines are actually seen. The loop is
-              // already released, so the world is live behind the glass.
-              const waitMs = 1400 - (performance.now() - cardShownAt);
-              if (waitMs > 0) await new Promise<void>((resolve) => window.setTimeout(resolve, waitMs));
+              card.remove();
             }
-            if (cardMsgTimer !== null) window.clearInterval(cardMsgTimer);
-            if (card) card.remove();
             requestAnimationFrame(() => requestAnimationFrame(() => { tierBusy = false; }));
           }
         }, 0));
