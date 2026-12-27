@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { SkyTime } from "../sbi/horizon";
 import type { QualityTier } from "../sbi/quality";
 import { LEAN } from "../sbi/lean";
@@ -148,6 +148,12 @@ interface MenuProps {
 
 /** Every control that does not need to be on screen while walking. */
 export function MobileMenu(p: MenuProps) {
+  // YouTube-style speaker button: tap to mute all voices, tap again to restore.
+  const lastVol = useRef(1);
+  const toggleMute = () => {
+    if (p.voiceVol > 0) { lastVol.current = p.voiceVol; p.onVoiceVol(0); }
+    else p.onVoiceVol(lastVol.current || 1);
+  };
   return (
     <div role="dialog" aria-label="Menu" className="hud-panel hud-menu at-right absolute z-40">
       <div className="mb-2 flex items-center">
@@ -226,30 +232,30 @@ export function MobileMenu(p: MenuProps) {
           </button>
       )}
 
-      <div className="mb-3 rounded-2xl border border-black/5 bg-white/70 px-4 pb-3 pt-2.5 shadow-sm">
-        <div className="mb-1 flex items-center gap-2.5">
-          <Icon name="sound" className="h-5 w-5 shrink-0 text-ink-2" />
-          <span className="flex-1 text-[15px] font-semibold leading-tight">Voice volume</span>
-          <span className="text-sm font-bold tabular-nums text-[#0d4aa8]">{Math.round(p.voiceVol * 100)}%</span>
-        </div>
-        <div className="flex items-center gap-2.5">
-          <Icon name="mute" className="h-4 w-4 shrink-0 text-ink-2" />
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={1}
-            value={Math.round(p.voiceVol * 100)}
-            onChange={(e) => p.onVoiceVol(Number(e.target.value) / 100)}
-            className="voice-range min-w-0 flex-1"
-            style={{
-              background: `linear-gradient(to right, #2f7de1 0%, #0d4aa8 ${Math.round(p.voiceVol * 100)}%, #d8e2ef ${Math.round(p.voiceVol * 100)}%)`,
-            }}
-            aria-label="Voice volume"
-          />
-          <Icon name="sound" className="h-4 w-4 shrink-0 text-ink-2" />
-        </div>
-        <div className="mt-1 text-xs leading-snug text-ink-2">Eva, staff and announcements — loudness only, voices keep their natural pitch</div>
+      <div className="mb-3 flex items-center gap-2 rounded-full border border-black/5 bg-white/70 py-1 pl-1.5 pr-3 shadow-sm">
+        <button
+          type="button"
+          onClick={toggleMute}
+          aria-label={p.voiceVol > 0 ? "Mute voices" : "Unmute voices"}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#0d4aa8] transition hover:bg-[#0d4aa8]/10 active:scale-95"
+        >
+          <Icon name={p.voiceVol > 0 ? "sound" : "mute"} className="h-[18px] w-[18px]" />
+        </button>
+        <span className="shrink-0 text-sm font-semibold leading-tight">Voice volume</span>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={Math.round(p.voiceVol * 100)}
+          onChange={(e) => p.onVoiceVol(Number(e.target.value) / 100)}
+          className="voice-range min-w-0 flex-1"
+          style={{
+            background: `linear-gradient(to right, #2f7de1 0%, #0d4aa8 ${Math.round(p.voiceVol * 100)}%, #dde6f0 ${Math.round(p.voiceVol * 100)}%)`,
+          }}
+          aria-label="Voice volume"
+        />
+        <span className="w-9 shrink-0 text-right text-xs font-bold tabular-nums text-[#0d4aa8]">{Math.round(p.voiceVol * 100)}%</span>
       </div>
 
       <div className="-mx-2">
@@ -280,7 +286,7 @@ export function MobileMenu(p: MenuProps) {
         <Row icon="home" label="Start over" note="From the front" onClick={p.onStartOver} />
         <Row icon="sliders" label="Help and settings" onClick={p.onHelp} />
       </div>
-      <div className="pt-3 text-center text-[11px] text-ink-2">Version R127</div>
+      <div className="pt-3 text-center text-[11px] text-ink-2">Version R128</div>
       {p.freezeNote && <div className="pb-3 text-center text-[11px] text-ink-2">{p.freezeNote}</div>}
     </div>
   );

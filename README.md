@@ -38,6 +38,18 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R128) — Voice slider slimmed; zero means silent
+
+The Voice volume bar under Practice banking is now a slim
+pill with a YouTube-style speaker button: tap it to mute all
+voices, tap again to restore your level. At zero, Eva, staff
+and announcements fall completely silent (captions carry on,
+like a muted video) — implemented by not speaking at all,
+because Android's built-in speech engine ignores per-line
+volume (it honours pitch and speed, which is why those always
+worked). Between zero and full, loudness follows the slider
+on devices whose engine honours volume.
+
 ### 27 December 2026 (R127) — Run takes Interact's place when it's hidden
 
 R126 faded the Interact button out but left its space
