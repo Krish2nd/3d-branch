@@ -115,6 +115,21 @@ export interface PhysicsOptions {
 
 const tmpSet = new Set<Collider>();
 
+/** Squared distance on the ground from a point to a collider's footprint. */
+function distSq(c: Collider, x: number, z: number): number {
+  let dx: number, dz: number;
+  const o = c.obb;
+  if (o) {
+    const rx = x - o.x, rz = z - o.z;
+    dx = Math.max(0, Math.abs(rx * o.sin + rz * o.cos) - o.half);
+    dz = Math.max(0, Math.abs(rx * o.cos - rz * o.sin) - o.side);
+  } else {
+    dx = x - Math.max(c.min.x, Math.min(x, c.max.x));
+    dz = z - Math.max(c.min.z, Math.min(z, c.max.z));
+  }
+  return dx * dx + dz * dz;
+}
+
 export function overlapsAt(
   hash: SpatialHash,
   x: number,
@@ -130,18 +145,7 @@ export function overlapsAt(
   for (const c of cands) {
     if (!c.enabled) continue;
     if (c.max.y <= minY + 0.001 || c.min.y >= maxY - 0.001) continue;
-    let dx: number, dz: number;
-    const o = c.obb;
-    if (o) {
-      // Distance out of the turned rectangle: along the heading, then across it.
-      const rx = x - o.x, rz = z - o.z;
-      dx = Math.max(0, Math.abs(rx * o.sin + rz * o.cos) - o.half);
-      dz = Math.max(0, Math.abs(rx * o.cos - rz * o.sin) - o.side);
-    } else {
-      dx = x - Math.max(c.min.x, Math.min(x, c.max.x));
-      dz = z - Math.max(c.min.z, Math.min(z, c.max.z));
-    }
-    if (dx * dx + dz * dz < r * r) return c;
+    if (distSq(c, x, z) < r * r) return c;
   }
   return null;
 }
@@ -212,12 +216,8 @@ export function supportHeight(hash: SpatialHash, x: number, z: number, feetY: nu
   let best = baseGround;
   for (const c of cands) {
     if (!c.enabled) continue;
-    const cx = Math.max(c.min.x, Math.min(x, c.max.x));
-    const cz = Math.max(c.min.z, Math.min(z, c.max.z));
-    const dx = x - cx;
-    const dz = z - cz;
     // Require meaningful footprint contact
-    if (dx * dx + dz * dz > 0.09) continue;
+    if (distSq(c, x, z) > 0.09) continue;
     const top = c.max.y;
     if (top <= maxReach && top >= feetY - 8 && top > best) best = top;
   }

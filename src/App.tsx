@@ -2431,7 +2431,7 @@ export default function App() {
         lastFoot.copy(player.pos);
         const leanOn = blocked ? carNear() : null;
         leaning = leanOn ? leaning + dt : 0;
-        if (leanOn && leaning > 0.6) drive.shove(leanOn, player.pos.x, player.pos.z, 0.8 * dt);
+        if (leanOn && leaning > 0.6) drive.shove(leanOn, player.pos.x, player.pos.z, 0.8 * dt, player.space.people);
 
         carSpots.length = 0;
         drive.spots(carSpots);

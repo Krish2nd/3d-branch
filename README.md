@@ -38,6 +38,37 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 26 December 2026 (R103) — Safer car push and unstick
+
+External Claude safety follow-up to R100, audited and applied with
+two small additions of ours (throttled fallback search in `shove`;
+people check in the rotate-in-place fallback). Real faults in the
+R100 mechanisms, fixed:
+
+- **Hop-through-wall:** the unstick hop previously only checked the
+  destination pose, so it could jump a thin wall. Hops now search
+  poses whose whole travelled path (sampled every 0.2m) stays clear
+  — the car may leave whatever it is wedged in, but never passes
+  through anything else. Distances also capped at 2.4m.
+- **Pushing into a person:** `shove` now takes the people list and
+  refuses any slide (or hop destination) whose footprint would
+  cover a person; wedged cars use the same path-checked search.
+- **Standing on air:** `supportHeight` used the axis-aligned box,
+  so the empty corners beside an angled car counted as its roof.
+  Footprint distance is now shared (`distSq`) between
+  `overlapsAt` and `supportHeight`, so support matches the turned
+  rectangle everywhere.
+- **Stale shapes:** dragging/rotating an uploaded model recomputes
+  its box but kept the old turned footprint; `syncCollider` now
+  deletes it.
+
+Verified headlessly (15/15): no phantom support beside an angled
+car, pole stop flush with free reverse and no hop, wedged escape
+still works, a pocket test confirms hops never cross walls, a
+pushed car stops short of a person and slides on without one, and
+a wedged parked car hops clear when pushed. (The probe also caught
+a sentinel bug in our throttle addition — fixed before shipping.)
+
 ### 26 December 2026 (R102) — Open room gaps closed
 
 External Claude follow-up patch, applied after audit (one addition

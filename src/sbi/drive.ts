@@ -75,6 +75,7 @@ export class Drive {
   onThud: ((speed: number) => void) | null = null;
   private wrong = 0;
   private jam = 0;
+  private clearTry = -1000;
   private quiet = 0;
   /** Coming to a halt before the driver gets out. */
   leaving = false;
@@ -141,34 +142,66 @@ export class Drive {
     return hit;
   }
 
+  /** Would a person be inside the car's footprint at this pose? */
+  private onPerson(car: Vehicle, x: number, y: number, z: number, yaw: number, people: THREE.Vector3[]): boolean {
+    const sx = Math.sin(yaw), cz = Math.cos(yaw);
+    return people.some((p) => Math.abs(p.y - y) < 1.6 && Math.abs((p.x - x) * sx + (p.z - z) * cz) < car.half + 0.3 && Math.abs((p.x - x) * cz - (p.z - z) * sx) < car.side + 0.3);
+  }
+
+  /** The nearest clear pose within a short hop, trying `away` first. It may leave
+   *  whatever the car is wedged in, but never passes through anything else. */
+  private clearSpot(car: Vehicle, x: number, y: number, z: number, yaw: number, away: number, people: THREE.Vector3[]): { x: number; z: number } | null {
+    for (const d of [0.4, 0.8, 1.2, 1.8, 2.4])
+      for (const turn of [0, 0.6, -0.6, Math.PI / 2, -Math.PI / 2]) {
+        const dx = Math.sin(away + turn), dz = Math.cos(away + turn);
+        let free = false, blocked = false;
+        for (let at = 0; at < d + 0.2 && !blocked; at += 0.2) {
+          const k = Math.min(at, d);
+          const hit = this.hits(x + dx * k, z + dz * k, yaw, car, y);
+          if (hit && (free || k === d)) blocked = true;
+          if (!hit) free = true;
+        }
+        const nx = x + dx * d, nz = z + dz * d;
+        if (!blocked && !this.onPerson(car, nx, y, nz, yaw, people)) return { x: nx, z: nz };
+      }
+    return null;
+  }
+
   /** Moves a parked car a little, away from whoever is pushing it. */
-  shove(car: Vehicle, fromX: number, fromZ: number, step: number): void {
+  shove(car: Vehicle, fromX: number, fromZ: number, step: number, people: THREE.Vector3[]): void {
     const { x, y, z } = car.root.position;
+    const feet = y + car.lift;
     const yaw = car.root.rotation.y + car.turn;
     const len = Math.hypot(x - fromX, z - fromZ) || 1;
-    const nx = x + ((x - fromX) / len) * step, nz = z + ((z - fromZ) / len) * step;
-    // A car already wedged may move anyway, so that it can be worked free.
-    if (this.hits(nx, nz, yaw, car, y + car.lift) && !this.hits(x, z, yaw, car, y + car.lift)) return;
-    car.root.position.set(nx, y, nz);
-    boxOf(car, nx, y + car.lift, nz, yaw);
+    let to: { x: number; z: number } | null = { x: x + ((x - fromX) / len) * step, z: z + ((z - fromZ) / len) * step };
+    if (this.hits(to.x, to.z, yaw, car, feet) || this.onPerson(car, to.x, feet, to.z, yaw, people)) {
+      // Against something or someone: stay put, unless the car is already wedged in it.
+      // The clear-spot search walks its path, so it runs sparingly, not per frame.
+      const now = performance.now();
+      to = null;
+      if (this.hits(x, z, yaw, car, feet) && now - this.clearTry > 250) {
+        this.clearTry = now;
+        to = this.clearSpot(car, x, feet, z, yaw, Math.atan2(x - fromX, z - fromZ), people);
+      }
+    }
+    if (!to) return;
+    car.root.position.set(to.x, y, to.z);
+    boxOf(car, to.x, feet, to.z, yaw);
   }
 
   /** Hops a wedged car to the nearest clear spot, preferring away from where it is being driven. */
-  private unstick(dir: number): void {
-    const away = this.yaw + (dir > 0 ? Math.PI : 0);
-    for (const d of [0.5, 1, 1.6, 2.4, 3.2])
-      for (const turn of [0, 0.6, -0.6, Math.PI / 2, -Math.PI / 2, Math.PI]) {
-        const x = this.x + Math.sin(away + turn) * d, z = this.z + Math.cos(away + turn) * d;
-        if (this.hits(x, z, this.yaw)) continue;
-        this.x = x;
-        this.z = z;
-        this.speed = 0;
-        return;
-      }
+  private unstick(dir: number, people: THREE.Vector3[]): void {
+    const free = this.clearSpot(this.car!, this.x, this.y, this.z, this.yaw, this.yaw + (dir > 0 ? Math.PI : 0), people);
+    if (free) {
+      this.x = free.x;
+      this.z = free.z;
+      this.speed = 0;
+      return;
+    }
     // Boxed in where it stands: turning on the spot may still set it free.
     for (const a of [0.5, -0.5, 1, -1, 1.5, -1.5, Math.PI]) {
       const yaw = angle(this.yaw + a);
-      if (this.hits(this.x, this.z, yaw)) continue;
+      if (this.hits(this.x, this.z, yaw) || this.onPerson(this.car!, this.x, this.y, this.z, yaw, people)) continue;
       this.yaw = yaw;
       this.speed = 0;
       return;
@@ -259,7 +292,7 @@ export class Drive {
       this.jam = 0;
       const back = Math.sign(push) > 0 ? -1 : 1;
       const bx = this.x + Math.sin(this.yaw) * back * 0.9, bz = this.z + Math.cos(this.yaw) * back * 0.9;
-      if (this.hits(bx, bz, this.yaw)) this.unstick(Math.sign(push));
+      if (this.hits(bx, bz, this.yaw)) this.unstick(Math.sign(push), people);
     }
 
     // Height: front and back wheels each find their own ground.

@@ -356,6 +356,7 @@ export class AssetManager {
     const box = new THREE.Box3().setFromObject(asset.root);
     asset.collider.min.copy(box.min);
     asset.collider.max.copy(box.max);
+    delete asset.collider.obb; // moved by hand: the turned car footprint is out of date
   }
 
   /** Uploaded props join the nav grid so the guide and crowd path around them. */
