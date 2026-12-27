@@ -38,6 +38,28 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R110) — Real-car wheels roll and steer
+
+When a luxury GLB swapped in, the plain built car's wheel pivots were
+deleted with it and the model's own wheels (static meshes) were never
+given pivots, so the wheels of every real supercar stayed perfectly
+still while driving. Street and traffic cars already rolled their
+wheels; now the GLB wheels do too.
+
+`loadRealCar` measures them from the model itself: wheel/tyre/rim
+meshes (detected by mesh name or tyre/rubber/rim material names) are
+split by hub quadrant — or moved whole when a mesh is already a single
+wheel — and attached under a spin pivot at each hub, fronts nested in
+a steer pivot. The result is stored in the same `userData.wheels`
+shape the built cars use, so App's existing distance-based spin
+(`angle += speed*dt/r`) and front-wheel steering animate them with
+the correct rate for the car's measured tyre radius. Cars whose
+wheels do not cleanly resolve to four hubs keep their static wheels
+untouched.
+
+Verified: typecheck and build clean; wheel-detection code confirmed
+in the built bundle.
+
 ### 27 December 2026 (R109) — Graphics card reverted; landscape chip kept
 
 At the visitor's request, the graphics-switching card goes back to

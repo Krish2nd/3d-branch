@@ -783,6 +783,7 @@ export function buildCity(mats: MaterialLib): CitySystem {
         delete root.userData.wheels;
         delete root.userData.paintMat;
         root.add(real.group);
+        if (real.wheels) root.userData.wheels = real.wheels;
         if (tiltPos) {
           const tilt = new THREE.Group();
           tiltPos.x = side * 0.37; // the real wheel's side, not the built car's
