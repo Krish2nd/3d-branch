@@ -38,6 +38,19 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R113) — Identity cards: longer hang, truer card face
+
+The lanyard drop is lengthened so the card rests at mid-chest
+instead of high on the chest, and the card face is redrawn closer
+to the real SBI card: a proper oval portrait (hair, face, shirt —
+tone varies by wearer), and the navy band now carries the name in
+English and Hindi with the designation in Hindi and English, as on
+the worn card.
+
+Verified: typecheck clean; re-rendered with the game's staff
+avatars (standing and seated) — longer hang clears the chest
+curve, straps and ring unchanged, text legible up close.
+
 ### 27 December 2026 (R112) — Staff wear their SBI identity cards
 
 Every banker in the branch now wears the identity card from the

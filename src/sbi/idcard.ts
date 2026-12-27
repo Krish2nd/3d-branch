@@ -123,34 +123,53 @@ function cardTexture(info: IdCardInfo): THREE.CanvasTexture {
   ctx.fillStyle = "#66788c";
   ctx.font = "11px Arial, sans-serif";
   ctx.fillText("The banker to every Indian", 86, 104);
-  // Photograph: a quiet oval portrait.
+  // Photograph: an oval portrait — hair, face, shirt — in a tone picked by name.
+  let toneH = 0;
+  for (const ch of info.name) toneH = (toneH * 31 + ch.codePointAt(0)!) >>> 0;
+  const skin = ["#8d5a3b", "#c98d64", "#e0ac82", "#a06a42"][toneH % 4];
+  const hair = ["#14100e", "#241a12", "#3a2a1a"][toneH % 3];
   ctx.fillStyle = "#d9e6f1";
-  ctx.beginPath(); ctx.ellipse(128, 190, 60, 68, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(128, 188, 62, 70, 0, 0, Math.PI * 2); ctx.fill();
   ctx.save();
-  ctx.beginPath(); ctx.ellipse(128, 190, 60, 68, 0, 0, Math.PI * 2); ctx.clip();
-  ctx.fillStyle = "#93b2cb";
-  ctx.beginPath(); ctx.arc(128, 172, 21, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(128, 224, 38, 26, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(128, 188, 62, 70, 0, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = "#3a6ea5"; // shirt
+  ctx.beginPath();
+  ctx.moveTo(72, 258); ctx.lineTo(96, 212); ctx.lineTo(128, 228); ctx.lineTo(160, 212); ctx.lineTo(184, 258); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = skin; // neck and face
+  ctx.fillRect(118, 196, 20, 22);
+  ctx.beginPath(); ctx.ellipse(128, 176, 23, 27, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = hair; // hair over the top of the head
+  ctx.beginPath(); ctx.ellipse(128, 158, 24, 16, 0, Math.PI, Math.PI * 2); ctx.fill();
+  ctx.fillRect(104, 156, 48, 7);
+  ctx.fillStyle = "rgba(20,12,8,0.75)"; // eyes, brows, mouth — quiet at card size
+  ctx.fillRect(116, 176, 6, 2.4); ctx.fillRect(134, 176, 6, 2.4);
+  ctx.fillRect(115, 171, 8, 1.8); ctx.fillRect(133, 171, 8, 1.8);
+  ctx.fillRect(122, 192, 12, 2);
   ctx.restore();
   ctx.strokeStyle = "#b9cede";
   ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.ellipse(128, 190, 60, 68, 0, 0, Math.PI * 2); ctx.stroke();
-  // Name band.
-  const bandY = 272;
+  ctx.beginPath(); ctx.ellipse(128, 188, 62, 70, 0, 0, Math.PI * 2); ctx.stroke();
+  // Name band: name in English and Hindi, designation in Hindi and English.
+  const bandY = 266;
   ctx.fillStyle = "#0a2e5c";
   ctx.fillRect(15, bandY, W - 30, H - 15 - bandY);
   ctx.textAlign = "center";
   ctx.fillStyle = "#ffffff";
-  fitFont(ctx, info.name, 31, 700, W - 56);
-  ctx.fillText(info.name, W / 2, bandY + 40);
+  fitFont(ctx, info.name, 27, 700, W - 52);
+  ctx.fillText(info.name, W / 2, bandY + 30);
+  ctx.fillStyle = "#bcd6f5";
+  if (info.hindiName) {
+    fitFont(ctx, info.hindiName, 17, 400, W - 52);
+    ctx.fillText(info.hindiName, W / 2, bandY + 52);
+  }
   ctx.fillStyle = "#dbe9fa";
-  fitFont(ctx, info.designation, 20, 400, W - 56);
-  ctx.fillText(info.designation, W / 2, bandY + 66);
-  ctx.fillStyle = "#9fc0e8";
-  fitFont(ctx, info.hindiDesignation, 19, 400, W - 56);
-  ctx.fillText(info.hindiDesignation, W / 2, bandY + 90);
+  fitFont(ctx, info.hindiDesignation, 18, 400, W - 52);
+  ctx.fillText(info.hindiDesignation, W / 2, bandY + 76);
+  ctx.fillStyle = "#ffffff";
+  fitFont(ctx, info.designation, 18, 600, W - 52);
+  ctx.fillText(info.designation, W / 2, bandY + 99);
   ctx.fillStyle = "rgba(255,255,255,0.55)";
-  ctx.fillRect(40, bandY + 12, W - 80, 1.5);
+  ctx.fillRect(40, bandY + 11, W - 80, 1.5);
   ctx.restore();
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -240,7 +259,7 @@ export function buildIdCard(info: IdCardInfo): { mount: THREE.Group; pivot: THRE
   mount.add(pivot);
 
   const topL = V(-0.065, 0.135, -0.12), topR = V(0.065, 0.135, -0.12);
-  const botL = V(-0.016, 0.02, 0.002), botR = V(0.016, 0.02, 0.002);
+  const botL = V(-0.016, -0.05, 0.002), botR = V(0.016, -0.05, 0.002);
   const back = V(0, 0.15, -0.18);
   pivot.add(
     strapBetween(topL, botL, neck),
@@ -250,13 +269,13 @@ export function buildIdCard(info: IdCardInfo): { mount: THREE.Group; pivot: THRE
   );
 
   const ring = new THREE.Mesh(ringGeo, metalMat);
-  ring.position.copy(V(0, 0.008, 0.004).sub(neck));
+  ring.position.copy(V(0, -0.062, 0.004).sub(neck));
   ring.castShadow = true;
   pivot.add(ring);
 
   const face = new THREE.MeshStandardMaterial({ map: cardTexture(info), roughness: 0.55, metalness: 0, transparent: true, alphaTest: 0.4 });
   const card = new THREE.Mesh(cardGeo, [holderSideMat, holderSideMat, holderSideMat, holderSideMat, face, holderBackMat]);
-  card.position.copy(V(0, -0.054, 0.003).sub(neck));
+  card.position.copy(V(0, -0.124, 0.003).sub(neck));
   card.castShadow = true;
   pivot.add(card);
   return { mount, pivot };
