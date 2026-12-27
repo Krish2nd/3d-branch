@@ -38,6 +38,20 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R126) — Interact button only when tapping really works
+
+R125 keyed the button to the hint text, but hint text also
+appears for pure place-info spots — the facade, the ramp,
+street signs — where tapping does nothing direct, so on the
+street the button still showed. Visibility now mirrors the
+tap action itself: the button and its naming pill (together)
+appear only when pressing Interact would really act — talk
+to someone, sit or stand, open a door, use a thing, the
+ATM/token/CDM/kiosk/lift spots, the help screen, or a
+car/boat within reach. Info-only spots still open their
+panel when tapped directly on screen; they just no longer
+summon the button.
+
 ### 27 December 2026 (R125) — Interact button shows only when usable
 
 The big hand button no longer sits on screen permanently: it

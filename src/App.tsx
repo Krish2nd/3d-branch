@@ -317,6 +317,8 @@ export default function App() {
   const setAccess = (k: keyof Access) => accessStore.set((a) => ({ ...a, [k]: !a[k] }));
   const [caption, setCaption] = useState("");
   const [hint, setHint] = useState("");
+  /** True while pressing Interact would really act on something (button + pill visibility). */
+  const [canAct, setCanAct] = useState(false);
   /** The name of the car the visitor drives. */
   const [driving, setDriving] = useState<string | null>(null);
   /** True while sailing; the harbour purse earned on the water. */
@@ -529,6 +531,7 @@ export default function App() {
 
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hintRef = useRef("");
+  const canActRef = useRef(false);
   const showToast = (t: string) => {
     setToast(t);
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -2863,6 +2866,36 @@ export default function App() {
             const boat = !car && boatNear();
             if (boat && !aim) nh = "Sail this boat";
           }
+          // Would pressing Interact (tap button / E / hint pill) right now really
+          // do something? Mirrors interactRay's actionable centre hits: an aim
+          // (staff, Eva, a chair), a usable thing, the help-screen glass, a
+          // banking-action hotspot, a door that opens, a car/boat at hand, or
+          // standing up from a chair. Pure place-info hotspots (the facade,
+          // the ramp…) only open a panel when tapped directly, so they light
+          // neither the button nor its pill.
+          let act = false;
+          if (extraRef.current !== "me") {
+            if (thing || aim) act = true;
+            else {
+              for (const hit of hits) {
+                const h = hit.object.userData.hotspot as Hotspot | undefined;
+                const d = hit.object.userData.door as Door | undefined;
+                if (hit.object.userData.helpScreen || h?.action === "screen") { act = true; break; }
+                if (dockedRef.current && !vrActive()) continue;
+                if (h) { if (h.action && h.action !== "info") { act = true; break; } continue; }
+                if (d) { act = world.canOpen(d); break; }
+              }
+              if (!act) {
+                if (player.seat) act = true;
+                else if (carNear()) act = true;
+                else if (boatNear()) act = true;
+              }
+            }
+          }
+          if (act !== canActRef.current) {
+            canActRef.current = act;
+            setCanAct(act);
+          }
           if (nh !== hintRef.current) {
             hintRef.current = nh;
             setHint(nh);
@@ -3704,8 +3737,8 @@ export default function App() {
   }, [menuOpen, chatOpen, liftOpen, assetsOpen, helpOpen, panel, desk, extra, compact, carDetailOpen, driving]);
   const restricted = hint.startsWith(LOCKED);
   const hintName = restricted ? hint.slice(LOCKED.length) : hint;
-  /** The Interact (tap) button only appears while it can do something: a hint is in reach, or the sit prompt is up. */
-  const canInteract = (!restricted && !!hint) || !!seatAsk;
+  /** The Interact (tap) button and its pill only appear while tapping would really do something (canAct), or the sit prompt is up. */
+  const canInteract = canAct || !!seatAsk;
   const joinGuide = () => {
     const g = G.current;
     if (!g) return;
@@ -3976,7 +4009,7 @@ export default function App() {
 
 
           {/* What the visitor is looking at */}
-          {hint && !sheetOpen && !docked && !desk && (
+          {canAct && hint && !sheetOpen && !docked && !desk && (
             <button onClick={() => G.current?.interact()} className={`hud-hint glass absolute z-20 flex items-center gap-2.5 rounded-2xl py-2 pl-3 pr-4 text-[15px] font-medium ${compact ? "active:scale-95" : "pointer-events-none"}`}>
               {restricted ? <Icon name="lock" solid className="h-5 w-5 shrink-0 text-ink-2" /> : compact || isTouchDevice ? <Icon name="tap" solid className="h-5 w-5 shrink-0 text-link" /> : <kbd>E</kbd>}
               <span className="truncate">{hintName}</span>
