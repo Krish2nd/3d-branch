@@ -4072,23 +4072,29 @@ export default function App() {
                 </div>
               )}
               {!sheetOpen && !driving && (
-                <div className="hud-actions absolute z-20 flex items-end gap-3">
- <div className="flex flex-col items-center gap-3">
-                    <TouchAction icon="wave" label="Wave" onPress={() => G.current?.wave()} />
+                <div className="hud-actions absolute z-20">
+                  {/* 2x2 grid: Wave/Jump left, Run/tap right. When Interact is
+                      hidden the tap slot collapses and Wave+Run glide (transforms,
+                      62px column step + 9px centring) so all three buttons nestle
+                      into the corner: Wave above Run flush right, Jump bottom-left. */}
+                  <div className="grid grid-cols-[50px_68px] items-end gap-3">
+                    <div className={`flex justify-center transition-transform duration-200 ${canInteract ? "" : "translate-x-[80px]"}`}>
+                      <TouchAction icon="wave" label="Wave" onPress={() => G.current?.wave()} />
+                    </div>
+                    <div className={`flex justify-center transition-transform duration-200 ${canInteract ? "" : "translate-x-[9px] translate-y-[62px]"}`}>
+                      <TouchAction
+                        icon="run"
+                        label="Run"
+                        lit={running}
+                        onPress={() => {
+                          const on = !running;
+                          setRunning(on);
+                          if (G.current) G.current.joy.run = on;
+                        }}
+                      />
+                    </div>
                     <TouchAction icon="jump" label="Jump" onPress={() => G.current?.keys.add("Space")} onRelease={() => G.current?.keys.delete("Space")} />
-                  </div>
-                  <div className="flex flex-col items-center gap-3">
-                    <TouchAction
-                      icon="run"
-                      label="Run"
-                      lit={running}
-                      onPress={() => {
-                        const on = !running;
-                        setRunning(on);
-                        if (G.current) G.current.joy.run = on;
-                      }}
-                    />
-                    <div className={`flex justify-center transition-all duration-200 ${canInteract ? "h-[68px]" : "-mb-3 h-0"}`}>
+                    <div className={`flex justify-center transition-all duration-200 ${canInteract ? "h-[68px]" : "h-0"}`}>
                       <TouchAction
                         icon="tap"
                         label="Interact"

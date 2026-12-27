@@ -38,6 +38,16 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R129) — Wave joins Run in the corner when Interact hides
+
+With Interact gone, the three remaining buttons used to sit
+diagonally (Wave top-left, Jump+Run bottom). Now they nestle
+into the corner together: Wave slides over to sit directly
+above Run — both flush to the right edge — with Jump at the
+bottom-left. Everything glides smoothly (200ms transforms)
+when Interact comes and goes; the layout while Interact is
+showing is unchanged.
+
 ### 27 December 2026 (R128) — Voice slider slimmed; zero means silent
 
 The Voice volume bar under Practice banking is now a slim
