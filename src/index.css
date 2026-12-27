@@ -367,7 +367,13 @@ input[type="checkbox"].switch:checked::before {
     0 6px 18px rgba(47, 123, 255, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.38);
 }
-.driving-bar-mini {
+.driving-bar.driving-bar-mini {
+  /* Side dock (the chip renders only on landscape phones): above the
+     horn/wave buttons on the right, clear of the road centre. */
+  left: auto;
+  right: calc(18px + var(--safe-r));
+  bottom: calc(150px + var(--safe-b));
+  translate: 0 0;
   padding: 7px 12px;
   min-height: 36px;
   cursor: pointer;

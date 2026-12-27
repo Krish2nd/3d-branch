@@ -38,6 +38,28 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R107) — Graphics stages actually seen; speed chip docked right
+
+Device feedback on R106: the stage messages never visibly cycled
+(a warm compile finishes inside one 550 ms tick), and the collapsed
+speed chip still sat bottom-centre. Fixes:
+
+- **Applying-graphics pill is phase-driven:** the lines now advance
+  at the real steps (snapshot → Adjusting resolution → Working on
+  textures → Rebuilding shadows → compile → Almost done) with a
+  400 ms ticker between phases, and the card is held to a 1.4 s
+  minimum (loop already released, world live behind the glass) so
+  the stages are seen even when the compile is instant. The card
+  still shows only for the first three switches per session.
+- **Speed chip moved to the right side:** bottom-right above the
+  horn/wave buttons (left side is joystick + minimap; the right
+  thumb is the tapping thumb). Centre of the road is clear in
+  landscape until the bar is expanded.
+
+Verified: typecheck and build clean; stage lines, minimum-hold and
+chip dock rule confirmed in the bundle. Device check: first
+graphics switch after reload; chip position while driving.
+
 ### 27 December 2026 (R106) — Menu order, talking graphics card, landscape speed chip
 
 Three device-reported UI fixes:
