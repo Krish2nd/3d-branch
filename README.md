@@ -38,6 +38,14 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R120) — Voices back to normal pitch
+
+Eva's welcome and the loudspeaker announcements return to a
+natural pitch of 1.0 (the device default), undoing the deep
+0.3 / 0.4 settings from R117, which could sound rough on some
+phone voices. The lowered pitch floor and the deep fallback
+overrides are removed too; every other voice is unchanged.
+
 ### 27 December 2026 (R119) — Fixed walking shake under upstairs desks
 
 Walking on the ground floor could tremble and jam in place, and
