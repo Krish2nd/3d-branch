@@ -341,7 +341,8 @@ export function resolveVertical(
   const near = hash.query(b.pos.x - 1.2, b.pos.z - 1.2, b.pos.x + 1.2, b.pos.z + 1.2, tmpSet);
   for (const c of near) {
     if (!c.enabled || !c.noStand) continue;
-    if (b.pos.y >= c.max.y - 0.05) continue;
+    // Only furniture at this level: a desk upstairs must not push people below it.
+    if (b.pos.y >= c.max.y - 0.05 || c.min.y >= b.pos.y + b.height - 0.001) continue;
     if (distSq(c, b.pos.x, b.pos.z) > (b.radius * 0.6) ** 2) continue;
     const push = b.radius + 0.02;
     const toL = b.pos.x - (c.min.x - push), toR = c.max.x + push - b.pos.x;

@@ -38,6 +38,18 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R119) — Fixed walking shake under upstairs desks
+
+Walking on the ground floor could tremble and jam in place, and
+some staff shook where they stood: the R115 "slide out of the
+desk" step never checked which floor a desk is on, so a
+first-floor desk kept pushing people walking underneath it, every
+frame. The push now applies only to furniture at the body's own
+level. Desks still can't be stood on, and ground-floor walking
+under upstairs desks is smooth again — verified before/after
+with a physics probe (standing, walking and jumping under an
+upstairs desk).
+
 ### 27 December 2026 (R118) — Strap sample B chosen: straight, pulled in to the chest
 
 You picked B from the four rendered samples: straight strap
