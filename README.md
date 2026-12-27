@@ -38,6 +38,17 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R123) — Voice-volume slider back, under Practice banking (volume only)
+
+The slider idea survives the R121 revert, minus the clips: a
+"Voice volume" control now sits just below the Practice
+banking button in the menu, driving the phone's own voices
+directly — Eva, staff and the loudspeaker announcements all
+follow it. It changes loudness only; every voice keeps its
+natural pitch (the R120 settings are untouched). The control
+is styled as a proper slider with a live percentage readout,
+and the chosen level is remembered between visits.
+
 ### 27 December 2026 (R122) — Pre-recorded voices reverted; back to phone voices
 
 At the requester's call, R121 is undone: the 220 recorded

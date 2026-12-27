@@ -25,6 +25,13 @@ export class BranchAudio {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   enabled = false;
+  /** Loudness of every character voice, 0 to 1. Volume only — pitch is never touched. */
+  voiceVolume = 1;
+
+  /** Sets every character voice's loudness. Clamped to 0..1. */
+  setVoiceVolume(v: number): void {
+    this.voiceVolume = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 1));
+  }
   private ambienceStarted = false;
   private rain: GainNode | null = null;
   private indoors = false;
@@ -787,6 +794,7 @@ export class BranchAudio {
     const matched = g === (male ? 1 : -1);
     u.pitch = matched ? Math.max(0.78, Math.min(1.16, pr.pitch)) : male ? Math.min(pr.pitch, 0.72) : Math.max(pr.pitch, 1.07);
     u.rate = pr.rate;
+    u.volume = this.voiceVolume;
     return u;
   }
 
