@@ -3,7 +3,7 @@ import { FACE } from "../sbi/face";
 import { getRelaySockets, joinRoom, type MessageAction, type Room } from "trystero";
 import type { Avatar, AvatarLibrary } from "../sbi/avatar";
 import { CAST, readLook, type Look } from "../sbi/look";
-import { Allowance, cleanText, MAX_FRIENDS, readHello, readPose, wireHello, type Hello } from "./protocol";
+import { Allowance, cleanText, MAX_FRIENDS, OPEN_ROOMS, openCode, readHello, readPose, wireHello, type Hello } from "./protocol";
 
 /**
  * Visiting the branch with friends, without a server of our own. Browsers find each other
@@ -26,6 +26,8 @@ export interface VisitLine {
 }
 export interface VisitState {
   code: string | null;
+  /** 0 in a private visit, 1..OPEN_ROOMS in an open lobby (no chat, no typed names there). */
+  openRoom: number;
   /** connecting: no relay answers yet. ready: friends can join. offline: relays cannot be reached. */
   status: "idle" | "connecting" | "ready" | "offline";
   friends: Friend[];
@@ -46,7 +48,7 @@ interface Body extends Friend {
   talk: Allowance;
 }
 
-const IDLE: VisitState = { code: null, status: "idle", friends: [], lines: [] };
+const IDLE: VisitState = { code: null, openRoom: 0, status: "idle", friends: [], lines: [] };
 
 export class SharedVisit {
   private state: VisitState = IDLE;
@@ -65,6 +67,9 @@ export class SharedVisit {
   private relayTimer = 0;
   private leaving: Promise<unknown> = Promise.resolve();
   private waving = 0;
+  private openRoom = 0;
+  private readonly seenPeers = new Set<string>();
+  private lastPeerAt = 0;
   /** The direction of the chair at a place, if there is one. A friend who is there sits on it. */
   seatAt: (p: THREE.Vector3) => number | undefined = () => undefined;
   onEvent: (kind: "join" | "leave" | "say" | "wave" | "full", name: string, text?: string) => void = () => {};
@@ -89,10 +94,13 @@ export class SharedVisit {
     return readHello(wireHello(me));
   }
 
-  async join(code: string, me: Hello): Promise<void> {
+  async join(code: string, me: Hello, openRoom = 0): Promise<void> {
     if (this.room) this.leave();
-    this.me = this.own(me);
-    this.set({ ...IDLE, code, status: "connecting" });
+    this.openRoom = openRoom;
+    this.seenPeers.clear();
+    this.lastPeerAt = performance.now();
+    this.me = this.own(openRoom ? { ...me, name: "" } : me);
+    this.set({ ...IDLE, code, openRoom, status: "connecting" });
     await this.leaving;
     if (this.state.code !== code || this.room) return;
     let room: Room;
@@ -110,7 +118,7 @@ export class SharedVisit {
         const known = b.name;
         const next = readHello(data);
         this.dress(b, next.look);
-        b.name = next.name;
+        b.name = this.openRoom ? "Visitor" : next.name;
         this.publishFriends();
         if (!known) this.onEvent("join", b.name);
     });
@@ -130,6 +138,7 @@ export class SharedVisit {
     });
     this.say = room.makeAction<string>("say");
     this.say.onMessage((data, { peerId }) => {
+        if (this.openRoom) return; // open lobbies: waves only, no typed chat with strangers
         const b = this.bodies.get(peerId);
         const text = cleanText(data, 160);
         if (!b || !text || !b.talk.take(performance.now())) return;
@@ -146,8 +155,11 @@ export class SharedVisit {
         this.onEvent("wave", b.name);
     });
     room.onPeerJoin(({ peerId: id }) => {
+      this.seenPeers.add(id);
+      this.lastPeerAt = performance.now();
       if (this.bodies.size >= MAX_FRIENDS) {
-        this.onEvent("full", "");
+        // In an open lobby the newcomer simply moves to the next one; no alarm on our side.
+        if (!this.openRoom) this.onEvent("full", "");
         return;
       }
       this.addBody(id);
@@ -169,11 +181,41 @@ export class SharedVisit {
     }, 700);
   }
 
+  /**
+   * The open room, for visitors without a code: join lobby 1, and if the peers
+   * already there mean it is full (more than MAX_FRIENDS others), move on to
+   * the next lobby. Only ever called from a tap — never automatic, because
+   * people in the room can learn the visitor's IP address.
+   */
+  async joinOpen(me: Hello): Promise<void> {
+    for (let n = 1; n <= OPEN_ROOMS; n++) {
+      await this.join(openCode(n), me, n);
+      await this.settleOpen();
+      if (!this.room) return; // the visitor left while we were settling
+      const full = this.seenPeers.size > MAX_FRIENDS;
+      if (!full || n === OPEN_ROOMS) return;
+      this.leave();
+    }
+  }
+
+  /** Brief wait while peers arrive, so fullness is judged on who is really there. */
+  private async settleOpen(): Promise<void> {
+    const started = performance.now();
+    while (performance.now() - started < 9000) {
+      const now = performance.now();
+      if (!this.room) return;
+      if (now - started > 2500 && now - this.lastPeerAt > 1500) return;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
+
   leave(): void {
     window.clearInterval(this.relayTimer);
     const room = this.room;
     this.room = null;
     this.pose = this.hello = this.say = this.waveTo = undefined;
+    this.openRoom = 0;
+    this.seenPeers.clear();
     if (room) {
       this.leaving = room.leave().catch(() => undefined);
     }
@@ -183,13 +225,13 @@ export class SharedVisit {
 
   /** Changes the name or the look while visiting. */
   rename(me: Hello): void {
-    this.me = this.own(me);
+    this.me = this.own(this.openRoom ? { ...me, name: "" } : me);
     void this.hello?.send(wireHello(this.me)).catch(() => undefined);
   }
 
   talk(text: string): boolean {
     const line = cleanText(text, 160);
-    if (!line || !this.say) return false;
+    if (!line || !this.say || this.openRoom) return false;
     void this.say.send(line).catch(() => undefined);
     this.addLine(this.me.name, line, true);
     return true;

@@ -49,9 +49,21 @@ export default function VisitPanel({ visit, invited, onClose, onGoTo, onAvatar }
         </p>
         {aboutMe}
         {!invited && (
-          <button className="btn btn-go mt-5 w-full" disabled={!ready} onClick={() => start(newCode())}>
-            {t("Start a visit", "घूमना शुरू करें", "भेट सुरू करा")}
-          </button>
+          <>
+            <button className="btn btn-go mt-5 w-full" disabled={!ready} onClick={() => start(newCode())}>
+              {t("Start a visit", "घूमना शुरू करें", "भेट सुरू करा")}
+            </button>
+            <button className="btn mt-3 w-full" disabled={!ready} onClick={() => void visit.joinOpen({ ...me, name: cleanText(me.name, 20) })}>
+              {t("Join the open room", "खुले रूम में शामिल हों", "खुल्या रूममध्ये सामील व्हा")}
+            </button>
+            <p className="mt-3 text-sm leading-relaxed text-ink-2">
+              {t(
+                "No code needed: up to 6 people in a room, and if it is full the next room opens. No chat or typed names in the open room — just walking and waves. People there can learn your IP address, so join only if that is okay.",
+                "कोड की ज़रूरत नहीं: एक रूम में 6 लोग तक, भर जाए तो अगला रूम खुलता है। खुले रूम में चैट या लिखे नाम नहीं — बस चलना और हाथ हिलाना। वहाँ के लोग आपका IP पता जान सकते हैं, इसलिए तभी शामिल हों जब यह ठीक हो।",
+                "कोडची गरज नाही: एका रूममध्ये ६ जणांपर्यंत, भरला तर पुढचा रूम उघडतो. खुल्या रूममध्ये चॅट किंवा लिहिलेली नावे नाहीत — फक्त चालणे आणि हात हलवणे. तिथले लोक तुमचा IP पत्ता पाहू शकतात, त्यामुळे ठीक असेल तरच सामील व्हा."
+              )}
+            </p>
+          </>
         )}
         <form onSubmit={join} className="mt-5">
           <label className="block text-[15px] font-semibold">
@@ -97,23 +109,34 @@ export default function VisitPanel({ visit, invited, onClose, onGoTo, onAvatar }
     if (visit.talk(el.value)) el.value = "";
   };
   const alone = state.friends.length === 0;
+  const open = state.openRoom > 0;
   const note =
     state.status === "offline"
       ? t("Could not reach the meeting service. Check your internet connection. It keeps trying.", "जुड़ नहीं पाए। अपना इंटरनेट जाँचें। कोशिश जारी है।", "जोडता आले नाही. तुमचे इंटरनेट तपासा. प्रयत्न सुरू आहे.")
       : state.status === "connecting"
         ? t("Connecting…", "जुड़ रहे हैं…", "जोडत आहे…")
         : alone
-          ? t("Ready. Send the link to a friend and keep this page open.", "तैयार। दोस्त को लिंक भेजें और यह पेज खुला रखें।", "तयार. मित्राला लिंक पाठवा आणि हे पान उघडे ठेवा.")
+          ? open
+            ? t("You're in the open room. Walk around — others will arrive here.", "आप खुले रूम में हैं। घूमिए — बाकी लोग यहाँ आएँगे।", "तुम्ही खुल्या रूममध्ये आहात. फिरा — बाकी लोक इथे येतील.")
+            : t("Ready. Send the link to a friend and keep this page open.", "तैयार। दोस्त को लिंक भेजें और यह पेज खुला रखें।", "तयार. मित्राला लिंक पाठवा आणि हे पान उघडे ठेवा.")
           : "";
 
   return (
     <DeskSheet title={title} icon="users" onClose={onClose}>
-      <div className="rounded-2xl bg-fill p-4 text-center">
-        <div className="text-sm text-ink-2">{t("Visit code", "कोड", "कोड")}</div>
-        <div className="my-1 text-3xl font-semibold tracking-widest" data-visit-code={state.code}>{prettyCode(state.code)}</div>
-        <button className="btn btn-go mt-2 w-full" onClick={() => void share()}>{copied ? t("Link copied", "लिंक कॉपी हो गया", "लिंक कॉपी झाली") : t("Share invite link", "आमंत्रण लिंक भेजें", "आमंत्रण लिंक पाठवा")}</button>
-        <div className="mt-2 select-all break-all text-xs text-ink-2">{link}</div>
-      </div>
+      {open ? (
+        <div className="rounded-2xl bg-fill p-4 text-center">
+          <div className="text-sm text-ink-2">{t("Open room", "खुला रूम", "खुला रूम")}</div>
+          <div className="my-1 text-3xl font-semibold tracking-widest">{t(`Lobby ${state.openRoom}`, `लॉबी ${state.openRoom}`, `लॉबी ${state.openRoom}`)}</div>
+          <p className="text-sm text-ink-2">{t("No chat or typed names here — just walk and wave.", "यहाँ चैट या लिखे नाम नहीं हैं — बस घूमें और हाथ हिलाएँ।", "इथे चॅट किंवा लिहिलेली नावे नाहीत — फक्त फिरा आणि हात हिला.")}</p>
+        </div>
+      ) : (
+        <div className="rounded-2xl bg-fill p-4 text-center">
+          <div className="text-sm text-ink-2">{t("Visit code", "कोड", "कोड")}</div>
+          <div className="my-1 text-3xl font-semibold tracking-widest" data-visit-code={state.code}>{prettyCode(state.code)}</div>
+          <button className="btn btn-go mt-2 w-full" onClick={() => void share()}>{copied ? t("Link copied", "लिंक कॉपी हो गया", "लिंक कॉपी झाली") : t("Share invite link", "आमंत्रण लिंक भेजें", "आमंत्रण लिंक पाठवा")}</button>
+          <div className="mt-2 select-all break-all text-xs text-ink-2">{link}</div>
+        </div>
+      )}
       {note && <p role="status" className="mt-3 text-[15px] text-ink">{note}</p>}
       {alone && state.status === "ready" && (
         <p className="mt-2 text-sm text-ink-2">{t("If a friend cannot connect, one of you may be on an office or mobile network that blocks direct connections. Try Wi-Fi at home.", "अगर दोस्त जुड़ न पाए, तो हो सकता है किसी का ऑफ़िस या मोबाइल नेटवर्क सीधा कनेक्शन रोक रहा हो। घर का Wi-Fi आज़माएँ।", "मित्र जोडला जात नसेल, तर एखाद्याचे ऑफिस किंवा मोबाइल नेटवर्क थेट जोडणी अडवत असेल. घरचे Wi-Fi वापरून पाहा.")}</p>
@@ -131,6 +154,8 @@ export default function VisitPanel({ visit, invited, onClose, onGoTo, onAvatar }
               </li>
             ))}
           </ul>
+          {!open && (
+            <>
           <h3 className="desk-h3">{t("Chat", "बातचीत", "गप्पा")}</h3>
           <ol className="max-h-52 space-y-1.5 overflow-y-auto" aria-live="polite" ref={(el) => { if (el) el.scrollTop = el.scrollHeight; }}>
             {state.lines.map((l) => (
@@ -144,13 +169,17 @@ export default function VisitPanel({ visit, invited, onClose, onGoTo, onAvatar }
             <input name="say" maxLength={160} autoComplete="off" aria-label={t("Message", "संदेश", "संदेश")} placeholder={t("Say something…", "कुछ लिखें…", "काहीतरी लिहा…")} className="desk-field !mt-0 flex-1" />
             <button type="submit" className="btn btn-go" aria-label={t("Send", "भेजें", "पाठवा")}><Icon name="send" /></button>
           </form>
+            </>
+          )}
           <button className="btn mt-3 w-full" onClick={() => visit.wave()}><Icon name="wave" />{t("Wave", "हाथ हिलाएँ", "हात हलवा")}</button>
         </>
       )}
-      <details className="mt-6">
-        <summary className="cursor-pointer py-2 text-[15px] font-semibold">{t("Change my name or look", "नाम या रूप बदलें", "नाव किंवा रूप बदला")}</summary>
-        <div className="mt-3">{aboutMe}</div>
-      </details>
+      {!open && (
+        <details className="mt-6">
+          <summary className="cursor-pointer py-2 text-[15px] font-semibold">{t("Change my name or look", "नाम या रूप बदलें", "नाव किंवा रूप बदला")}</summary>
+          <div className="mt-3">{aboutMe}</div>
+        </details>
+      )}
       <button className="btn mt-4 w-full" onClick={() => visit.leave()}>{t("Leave the visit", "बाहर निकलें", "बाहेर पडा")}</button>
     </DeskSheet>
   );

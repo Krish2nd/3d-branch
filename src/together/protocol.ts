@@ -3,6 +3,9 @@
 import { CAST, readLook, type Look } from "../sbi/look";
 
 export const MAX_FRIENDS = 5;
+/** Open lobbies for visitors without a code: OPEN1..OPEN5, about 30 people in all. */
+export const OPEN_ROOMS = 5;
+export const openCode = (lobby: number): string => `OPEN${lobby}`;
 /** How many people an older page knows. */
 const LOOKS = 4;
 

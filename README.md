@@ -38,6 +38,35 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 26 December 2026 (R101) — Open room for visitors without a code
+
+Visit-together efficiency audit (external Claude analysis, verified
+against the code): Trystero mesh, pose updates at most 10/s and only
+on change, 5-friend cap — efficient for small groups; full mesh and
+per-phone caps are what would break at scale, and no TURN relay is
+configured. Stage 1 built here (the forwarded patch file itself did
+not arrive): a **Join the open room** button adds deterministic
+lobbies OPEN1..OPEN5 (~30 people in all). Joining waits a few
+seconds while peers arrive; seeing more than 5 others means the
+lobby is full (7+ people) and the visitor moves to the next one.
+The 6-person cap is unchanged, so phones do no extra work in steady
+state; private code visits behave exactly as before.
+
+Open-lobby safety: no typed chat (send and receive are off, waves
+still work) and no typed names (everyone shows as "Visitor", names
+are forced on send and on receive). Joining is tap-only, never
+automatic, because WebRTC peers can learn each other's IP address —
+the panel says so before joining. Known limits, unchanged: the cap
+is still judged by each phone, so simultaneous joins can sort
+unevenly, and peer-to-peer connections can still fail on some
+mobile/office networks without a TURN relay. Rooms of 20-30 with
+server-enforced limits remain a Stage 2 (small WebSocket server).
+
+Verified: typecheck clean, production build checked, protocol
+probe (open codes are never valid private codes; private codes and
+invite links round-trip as before). Real phone-to-phone connection
+was not testable here — needs devices on Wi-Fi and mobile data.
+
 ### 26 December 2026 (R100) — Cars can be touched, pushed, and unjammed
 
 External Claude patch, audited hunk-by-hunk and extended where the
