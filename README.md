@@ -38,6 +38,14 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R127) — Run takes Interact's place when it's hidden
+
+R126 faded the Interact button out but left its space
+reserved, so Run floated above an empty gap. Now the space
+collapses together with the fade: Run slides down into
+Interact's spot while Interact melts away, and slides back
+up when Interact returns. No dead gap in either state.
+
 ### 27 December 2026 (R126) — Interact button only when tapping really works
 
 R125 keyed the button to the hint text, but hint text also

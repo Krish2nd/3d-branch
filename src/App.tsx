@@ -4088,15 +4088,17 @@ export default function App() {
                         if (G.current) G.current.joy.run = on;
                       }}
                     />
-                    <TouchAction
-                      icon="tap"
-                      label="Interact"
-                      big
-                      lit={canInteract}
-                      inert={!canInteract}
-                      className={canInteract ? "duration-200" : "pointer-events-none translate-y-2 scale-75 opacity-0 duration-200"}
-                      onPress={() => G.current?.interact()}
-                    />
+                    <div className={`flex justify-center transition-all duration-200 ${canInteract ? "h-[68px]" : "-mb-3 h-0"}`}>
+                      <TouchAction
+                        icon="tap"
+                        label="Interact"
+                        big
+                        lit={canInteract}
+                        inert={!canInteract}
+                        className={canInteract ? "duration-200" : "pointer-events-none scale-75 opacity-0 duration-200"}
+                        onPress={() => G.current?.interact()}
+                      />
+                    </div>
                   </div>
                 </div>
               )}
