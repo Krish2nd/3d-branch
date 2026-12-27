@@ -1132,7 +1132,7 @@ export default function App() {
         let best: Boat | null = null;
         // A step across the water gap from the pier head to the hull, not
         // "somewhere on the jetty" as it was at five metres.
-        let near = 2.2;
+        let near = 3.5;
         for (const boat of world.city.boats) {
           if (!boat.loaded) continue;
           const dx = player.pos.x - boat.x, dz = player.pos.z - boat.z;
@@ -1172,14 +1172,17 @@ export default function App() {
             : "W to sail, S to slow or reverse, A/D steer. Reach the sea marks to earn rupees."
         );
       };
-      /** Steps back ashore at the jetty end. */
+      /** Steps back ashore at the jetty, and the boat is put back at its mooring there. */
       const leaveBoat = (): void => {
-        if (!sail.boat) return;
+        const boat = sail.boat;
+        if (!boat) return;
         sail.leave();
+        boat.reset(); // back to its mooring, so it can never be stranded at sea
         audio.engine(null);
         setDriving(null);
         setAboard(false);
-        player.teleport(shoreX(14) - 15.5, GY + 0.14, 14, Math.PI / 2);
+        player.teleport(boat.home.x, GY + 0.14, 14 + Math.sign(boat.home.z - 14), Math.PI / 2);
+        showToast(`${boat.name} is back at the jetty`);
       };
 
       const driveModel = (id: string) => {
@@ -2476,18 +2479,15 @@ export default function App() {
           // Under way: the helm moves with the boat and the boat answers the stick.
           const hands = allowMove && !dockedRef.current;
           const steerNow = hands ? inputState.r - inputState.l : 0;
-          sail.update(dt, hands ? inputState.f - inputState.b : 0, steerNow, t);
+          sail.update(dt, hands ? inputState.f - inputState.b : 0, steerNow, t, world.city.boats);
           player.pos.copy(sail.helm(helmTmp));
           player.yaw += Math.atan2(Math.sin(sail.yaw - lastSailYaw), Math.cos(sail.yaw - lastSailYaw));
           lastSailYaw = sail.yaw;
-          // Seated at the helm. player.update does not run while sailing, so the
-          // sit pose is set here; the avatar settles by the spec's seatDrop.
-          // It eases down over half a second, rides the boat's own pitch and
-          // roll, and keeps a hand forward — levelling the avatar while the
-          // boat rolled underneath is what made the seat look pasted on.
+          // Standing at the helm (player.update does not run while sailing),
+          // riding the boat's own pitch and roll.
           boatSeat = Math.min(1, boatSeat + dt / 0.55);
           const settle = boatSeat * boatSeat * (3 - 2 * boatSeat);
-          player.avatar.group.position.set(player.pos.x, player.pos.y - (sail.boat.spec.seatDrop ?? 0) * settle, player.pos.z);
+          player.avatar.group.position.copy(player.pos);
           player.avatar.group.rotation.set(
             sail.boat.group.rotation.x * settle,
             Math.atan2(-Math.sin(player.yaw), -Math.cos(player.yaw)),
@@ -2495,7 +2495,7 @@ export default function App() {
             "YXZ"
           );
           player.avatar.arms = "hold";
-          player.avatar.update("sit", performance.now() / 1000, dt, steerNow * 0.6, 0);
+          player.avatar.update("idle", performance.now() / 1000, dt, steerNow * 0.6, 0);
           audio.engine(sail.speed, hands ? Math.max(0, inputState.f) : 0);
           seaTimer += dt;
           if (seaTimer > 0.8) {
@@ -2782,7 +2782,7 @@ export default function App() {
 
         // Reveal the avatar only after the follow camera clears its shoulders.
         const followClearance = (camera.position.x - p.x) ** 2 + (camera.position.z - p.z) ** 2;
-        player.setAvatarVisible(!vr.active && curMode === "tp" && followClearance > 0.85 ** 2);
+        player.setAvatarVisible(!vr.active && curMode === "tp" && followClearance > 0.85 ** 2 && !sail.boat?.spec.inside);
         held.update(dt, player, camera, curMode === "fp", vr.active || curMode === "orbit" || curMode === "cinematic" || dockedRef.current || !!drive.car);
         const partner = talkRef.current && npcs.at(talkRef.current);
         if (partner && partner.pos.distanceTo(player.pos) > 7.5) setExtra(null);

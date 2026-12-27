@@ -385,10 +385,10 @@ export function buildCity(mats: MaterialLib): CitySystem {
   for (let px = jettyStartX - 1; px > jettyEndX; px -= 5.5)
     for (const dz of [-1.45, 1.45]) b.cyl(jettyWood, 0.09, 0.09, 4.6, px, GY - 2.25, JETTY_Z + dz, { group: G });
   const boats: Boat[] = [
-    // Moored well clear of each other either side of the pier head (over
-    // 6 m of open water between the hulls), still a step from its corners.
-    new Boat(BOAT_SPECS[0], shoreX(JETTY_Z + 9.5) - 18, JETTY_Z + 9.5, Math.PI),
-    new Boat(BOAT_SPECS[1], shoreX(JETTY_Z - 9.5) - 18, JETTY_Z - 9.5, Math.PI),
+    // Moored alongside the jetty, one each side, bows to the sea: board
+    // straight from the deck edge (a short step, not round the pier head).
+    new Boat(BOAT_SPECS[0], shoreX(JETTY_Z) - 12.5, JETTY_Z + 3.6, -Math.PI / 2),
+    new Boat(BOAT_SPECS[1], shoreX(JETTY_Z) - 12.5, JETTY_Z - 5.8, -Math.PI / 2),
   ];
   for (const boat of boats) group.add(boat.group);
 

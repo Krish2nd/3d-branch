@@ -38,6 +38,31 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R111) — Boats: no more crossing hulls, sinking, or stranding
+
+Both boats moor alongside the jetty now, one each side with bows to
+the sea, a short step from the deck edge — boarding no longer means
+finding the pier-head corners. Steering uses exact hull-rectangle
+collision against the other boat and the jetty: a hull stops at its
+neighbour (moving away is always allowed, reversing out of a kiss
+works), so boats can no longer enter or cross each other. Leaving a
+boat anywhere returns it to its mooring and steps the skipper off
+beside it at the jetty, so a boat can never be stranded at sea.
+
+Waterlines are set in metres above each keel (measured from the
+models), not as a share of total height — the catamaran's old share
+counted its 11 m mast and drowned both hulls. The white catamaran's
+skipper now stands at the aft cockpit bench (measured deck height);
+the red closed-canopy racer's skipper sits inside it, hidden, rather
+than perched on its rear deck. The catamaran's beam is corrected to
+its true 7.3 m so its hull clears the jetty at the mooring.
+
+Verified: both models measured and rendered headlessly to set
+drafts and helm heights; a simulation probe of the sailing code
+passed 15/15 (mooring gaps, head-on and angled approaches stop at
+the other hull, reverse-out works, rotating at the mooring never
+sweeps into the jetty); typecheck and build clean.
+
 ### 27 December 2026 (R110) — Real-car wheels roll and steer
 
 When a luxury GLB swapped in, the plain built car's wheel pivots were

@@ -4,7 +4,7 @@ import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { LEAN, shrink, crispTextures } from "./lean";
 import { drop, shoreX } from "./horizon";
-import { GY } from "./roads";
+import { GY, JETTY_Z } from "./roads";
 
 /** The height of the sea surface: the shore level, dropped and following the curve. */
 export const seaY = (x: number, z: number): number => GY - 3.4 - drop(x, z);
@@ -21,24 +21,24 @@ export interface BoatSpec {
   spin: number;
   /** Extra vertical squash so the model's proportions match a real hull. */
   squashY: number;
-  /** Waterline height above the keel, as a share of the model's height. */
+  /** Waterline height above the keel, in metres. (A share of the model's height would count the mast.) */
   draft: number;
-  /** Helm place, as shares of (beam, height from keel, length); aft is negative z. */
+  /** Helm place: share of beam, metres above the keel, share of length; aft is negative z. */
   helm: [number, number, number];
-  /** How far the seated skipper sinks below the helm point, onto the bench. */
-  seatDrop?: number;
+  /** A closed cockpit: the skipper is inside and not drawn. Otherwise they stand at the helm. */
+  inside?: boolean;
   blurb: [string, string, string];
 }
 
 export const BOAT_SPECS: BoatSpec[] = [
   {
     name: "Cruiser Motor Yacht", file: "cruiser-motor-yacht.glb", length: 12.8, beam: 3, top: 13,
-    spin: Math.PI, squashY: 1, draft: 0.31, helm: [0, 0.95, -0.28], seatDrop: 0.3,
+    spin: Math.PI, squashY: 1, draft: 0.45, helm: [0, 0.95, -0.08], inside: true,
     blurb: ["A proper cruiser with a textured hull and cabin. Anchor's up — the bay is yours.", "एक असली क्रूजर जिसकी पतवार और केबिन की बनावट है। लंगर उठा — खाड़ी आपकी है।", "खरा क्रूझर ज्याच्या हल आणि केबिनची पोत आहे. नांगर वर — खाडी तुमची आहे."],
   },
   {
-    name: "Catamaran Sailboat", file: "catamaran-sailboat.glb", length: 13, beam: 6.2, top: 11,
-    spin: 0, squashY: 1, draft: 0.3, helm: [0, 0.36, -0.3], seatDrop: 0.3,
+    name: "Catamaran Sailboat", file: "catamaran-sailboat.glb", length: 13, beam: 7.3, top: 11,
+    spin: 0, squashY: 1, draft: 0.7, helm: [0.13, 2.1, -0.36],
     blurb: ["Twin hulls and a tall rig: quiet, wide and fast.", "जुड़वां पतवार और ऊँचा मस्तूल: शांत, चौड़ी और तेज़।", "जुळी पतवारे आणि उंच मस्तूल: शांत, रुंद आणि वेगवान."],
   },
 ];
@@ -132,18 +132,74 @@ export async function loadBoatModel(boat: Boat): Promise<void> {
   scene.scale.y *= spec.squashY;
   scene.updateMatrixWorld(true);
   const box2 = new THREE.Box3().setFromObject(scene);
-  const size2 = box2.getSize(new THREE.Vector3());
   const centre = box2.getCenter(new THREE.Vector3());
-  scene.position.set(-centre.x, -(box2.min.y + size2.y * spec.draft), -centre.z);
+  scene.position.set(-centre.x, -(box2.min.y + spec.draft), -centre.z);
 
   scene.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (mesh.isMesh) mesh.castShadow = true;
   });
-  boat.helmLocal.set(spec.helm[0] * spec.beam, (spec.helm[1] - spec.draft) * size2.y, spec.helm[2] * spec.length);
+  boat.helmLocal.set(spec.helm[0] * spec.beam, spec.helm[1] - spec.draft, spec.helm[2] * spec.length);
   boat.group.add(scene);
   boat.loaded = true;
 }
+
+/** A hull (or the jetty) as a rectangle in plan view. */
+export interface HullRect {
+  x: number;
+  z: number;
+  yaw: number;
+  len: number;
+  beam: number;
+}
+
+/** Distance from a point to the segment ab, in the xz plane. */
+function segDist(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
+  const vx = bx - ax, vz = bz - az;
+  const wx = px - ax, wz = pz - az;
+  const c1 = vx * wx + vz * wz;
+  const c2 = vx * vx + vz * vz;
+  const t = c2 > 0 ? Math.max(0, Math.min(1, c1 / c2)) : 0;
+  return Math.hypot(px - (ax + vx * t), pz - (az + vz * t));
+}
+
+/**
+ * Water between two hull rectangles: exact plan-view distance, negative by the
+ * shallowest overlap when they cross (separating-axis test, then closest
+ * corner-to-edge distance). A rounded-capsule approximation would let bow
+ * corners clip a neighbour by up to half a beam before registering.
+ */
+export function hullGap(a: HullRect, b: HullRect): number {
+  const fa = [Math.sin(a.yaw), Math.cos(a.yaw)];
+  const sa = [Math.cos(a.yaw), -Math.sin(a.yaw)];
+  const fb = [Math.sin(b.yaw), Math.cos(b.yaw)];
+  const sb = [Math.cos(b.yaw), -Math.sin(b.yaw)];
+  const dx = b.x - a.x, dz = b.z - a.z;
+  let pen = Infinity;
+  for (const ax of [fa, sa, fb, sb]) {
+    const ra = (Math.abs(ax[0] * fa[0] + ax[1] * fa[1]) * a.len + Math.abs(ax[0] * sa[0] + ax[1] * sa[1]) * a.beam) / 2;
+    const rb = (Math.abs(ax[0] * fb[0] + ax[1] * fb[1]) * b.len + Math.abs(ax[0] * sb[0] + ax[1] * sb[1]) * b.beam) / 2;
+    const overlap = ra + rb - Math.abs(dx * ax[0] + dz * ax[1]);
+    if (overlap <= 0) { pen = -1; break; }
+    if (overlap < pen) pen = overlap;
+  }
+  if (pen >= 0) return -pen;
+  const corners = (r: HullRect, f: number[], s: number[]): [number, number][] =>
+    ([[-1, -1], [-1, 1], [1, 1], [1, -1]] as const).map(([u, v]): [number, number] =>
+      [r.x + f[0] * (u * r.len) / 2 + s[0] * (v * r.beam) / 2, r.z + f[1] * (u * r.len) / 2 + s[1] * (v * r.beam) / 2]);
+  const ca = corners(a, fa, sa);
+  const cb = corners(b, fb, sb);
+  let least = Infinity;
+  for (const [px, pz] of ca)
+    for (let i = 0; i < 4; i++) least = Math.min(least, segDist(px, pz, cb[i][0], cb[i][1], cb[(i + 1) % 4][0], cb[(i + 1) % 4][1]));
+  for (const [px, pz] of cb)
+    for (let i = 0; i < 4; i++) least = Math.min(least, segDist(px, pz, ca[i][0], ca[i][1], ca[(i + 1) % 4][0], ca[(i + 1) % 4][1]));
+  return least;
+}
+
+/** The jetty, as something a hull can bump into. Matches the jetty in city.ts. */
+const JETTY_END_X = shoreX(JETTY_Z) - 16;
+const PIER: HullRect = { x: (JETTY_END_X + -80) / 2, z: JETTY_Z, yaw: Math.PI / 2, len: -80 - JETTY_END_X, beam: 3.4 };
 
 /** The steering of a boat under way: an engine pace with rudder bite that grows with way on. */
 export class Sail {
@@ -166,7 +222,7 @@ export class Sail {
     this.speed = 0;
   }
 
-  update(dt: number, push: number, steer: number, t: number): void {
+  update(dt: number, push: number, steer: number, t: number, fleet: Boat[] = []): void {
     const b = this.boat;
     if (!b || dt <= 0) return;
     const top = b.spec.top;
@@ -195,6 +251,20 @@ export class Sail {
         nz = Math.abs(b.z - 33) >= halfBand ? b.z : 33 + (b.z >= 33 ? halfBand : -halfBand);
         this.speed *= 0.94;
       }
+    }
+    // Never into another hull or the jetty. Moving apart is always allowed.
+    const here: HullRect = { x: b.x, z: b.z, yaw: b.yaw, len: b.len, beam: b.spec.beam };
+    const others: HullRect[] = [PIER, ...fleet.filter((o) => o !== b)];
+    const fouls = (x: number, z: number, yaw: number): boolean =>
+      others.some((o) => {
+        const next = hullGap({ x, z, yaw, len: b.len, beam: b.spec.beam }, o);
+        return next < 0 && next < hullGap(here, o) - 1e-6;
+      });
+    if (fouls(nx, nz, this.yaw)) {
+      if (fouls(b.x, b.z, this.yaw)) this.yaw = b.yaw;
+      nx = b.x;
+      nz = b.z;
+      this.speed *= -0.25;
     }
     this.metres += Math.hypot(nx - b.x, nz - b.z);
     b.x = nx;
