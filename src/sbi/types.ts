@@ -7,6 +7,8 @@ export interface Collider {
   label?: string;
   isDoor?: boolean;
   solidOnly?: boolean;
+  /** A turned footprint (cars): tighter than the box, which then only bounds it. */
+  obb?: { x: number; z: number; sin: number; cos: number; half: number; side: number };
 }
 
 /** A place to sit. `pos` is on the floor under the cushion; people face along `rotY`. */

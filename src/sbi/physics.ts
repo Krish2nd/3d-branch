@@ -130,10 +130,17 @@ export function overlapsAt(
   for (const c of cands) {
     if (!c.enabled) continue;
     if (c.max.y <= minY + 0.001 || c.min.y >= maxY - 0.001) continue;
-    const cx = Math.max(c.min.x, Math.min(x, c.max.x));
-    const cz = Math.max(c.min.z, Math.min(z, c.max.z));
-    const dx = x - cx;
-    const dz = z - cz;
+    let dx: number, dz: number;
+    const o = c.obb;
+    if (o) {
+      // Distance out of the turned rectangle: along the heading, then across it.
+      const rx = x - o.x, rz = z - o.z;
+      dx = Math.max(0, Math.abs(rx * o.sin + rz * o.cos) - o.half);
+      dz = Math.max(0, Math.abs(rx * o.cos - rz * o.sin) - o.side);
+    } else {
+      dx = x - Math.max(c.min.x, Math.min(x, c.max.x));
+      dz = z - Math.max(c.min.z, Math.min(z, c.max.z));
+    }
     if (dx * dx + dz * dz < r * r) return c;
   }
   return null;

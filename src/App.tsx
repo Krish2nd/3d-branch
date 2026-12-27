@@ -1009,6 +1009,8 @@ export default function App() {
         audio.click();
       };
       const carSpots: Obstacle[] = [];
+      let leaning = 0;
+      const lastFoot = new THREE.Vector3();
       let lastYaw = 0;
       let lookedAt = -9;
       /** The car within arm's reach, if any. */
@@ -2423,6 +2425,14 @@ export default function App() {
         world.helpScreen.update(dt, world.serving, dockedRef.current);
 
         // Update order: elevators/doors first so riders follow fresh cab Y
+        // Walking into a parked car and not getting past it pushes the car.
+        const pressed = Math.max(inputState.f, inputState.b, inputState.l, inputState.r) > 0.3;
+        const blocked = pressed && !drive.car && Math.hypot(player.pos.x - lastFoot.x, player.pos.z - lastFoot.z) < 0.4 * dt;
+        lastFoot.copy(player.pos);
+        const leanOn = blocked ? carNear() : null;
+        leaning = leanOn ? leaning + dt : 0;
+        if (leanOn && leaning > 0.6) drive.shove(leanOn, player.pos.x, player.pos.z, 0.8 * dt);
+
         carSpots.length = 0;
         drive.spots(carSpots);
         for (const v of assets.vehicles) if (v !== drive.car) carSpots.push({ x: v.root.position.x, y: v.root.position.y + v.lift, z: v.root.position.z, r: v.side });

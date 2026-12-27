@@ -74,6 +74,7 @@ export class Drive {
   /** Told with the speed when the car strikes something while driving. */
   onThud: ((speed: number) => void) | null = null;
   private wrong = 0;
+  private jam = 0;
   private quiet = 0;
   /** Coming to a halt before the driver gets out. */
   leaving = false;
@@ -119,8 +120,7 @@ export class Drive {
   }
 
   /** Cars stay on open ground: not in the branch, not in the sea. */
-  private hits(x: number, z: number, yaw: number): boolean {
-    const car = this.car!;
+  private hits(x: number, z: number, yaw: number, car: Vehicle = this.car!, y = this.y): boolean {
     const sx = Math.sin(yaw), cz = Math.cos(yaw);
     const r = car.side * 0.92;
     const reach = Math.max(0, car.half - r);
@@ -130,7 +130,7 @@ export class Drive {
     for (let i = 0; i < n && !hit; i++) {
       const o = -reach + (2 * reach * i) / (n - 1);
       const px = x + sx * o, pz = z + cz * o;
-      hit = (Math.abs(px) < 21 && pz > -15.2 && pz < 14) || !!overlapsAt(this.hash, px, this.y, pz, r, 1.3, 0.26);
+      hit = (Math.abs(px) < 21 && pz > -15.2 && pz < 14) || !!overlapsAt(this.hash, px, y, pz, r, 1.3, 0.26);
       if (!hit) {
         const p = { x: px, z: pz };
         stayOnLand(p, 1);
@@ -139,6 +139,40 @@ export class Drive {
     }
     car.body.enabled = true;
     return hit;
+  }
+
+  /** Moves a parked car a little, away from whoever is pushing it. */
+  shove(car: Vehicle, fromX: number, fromZ: number, step: number): void {
+    const { x, y, z } = car.root.position;
+    const yaw = car.root.rotation.y + car.turn;
+    const len = Math.hypot(x - fromX, z - fromZ) || 1;
+    const nx = x + ((x - fromX) / len) * step, nz = z + ((z - fromZ) / len) * step;
+    // A car already wedged may move anyway, so that it can be worked free.
+    if (this.hits(nx, nz, yaw, car, y + car.lift) && !this.hits(x, z, yaw, car, y + car.lift)) return;
+    car.root.position.set(nx, y, nz);
+    boxOf(car, nx, y + car.lift, nz, yaw);
+  }
+
+  /** Hops a wedged car to the nearest clear spot, preferring away from where it is being driven. */
+  private unstick(dir: number): void {
+    const away = this.yaw + (dir > 0 ? Math.PI : 0);
+    for (const d of [0.5, 1, 1.6, 2.4, 3.2])
+      for (const turn of [0, 0.6, -0.6, Math.PI / 2, -Math.PI / 2, Math.PI]) {
+        const x = this.x + Math.sin(away + turn) * d, z = this.z + Math.cos(away + turn) * d;
+        if (this.hits(x, z, this.yaw)) continue;
+        this.x = x;
+        this.z = z;
+        this.speed = 0;
+        return;
+      }
+    // Boxed in where it stands: turning on the spot may still set it free.
+    for (const a of [0.5, -0.5, 1, -1, 1.5, -1.5, Math.PI]) {
+      const yaw = angle(this.yaw + a);
+      if (this.hits(this.x, this.z, yaw)) continue;
+      this.yaw = yaw;
+      this.speed = 0;
+      return;
+    }
   }
 
   /** `people` are those the car must not touch. Returns the rule that was just broken, if any. */
@@ -217,6 +251,16 @@ export class Drive {
     }
     const moved = Math.hypot(this.x - x0, this.z - z0);
     this.metres += moved;
+    // Pedal down but going nowhere for a second, with no way back either: free the car.
+    // (Nose-to-pole or queueing behind a car still reverses out under its own power.)
+    const trying = Math.abs(push) > 0.3 && !input.stop && !this.waits;
+    this.jam = trying && moved < 0.3 * dt ? this.jam + dt : 0;
+    if (this.jam > 1) {
+      this.jam = 0;
+      const back = Math.sign(push) > 0 ? -1 : 1;
+      const bx = this.x + Math.sin(this.yaw) * back * 0.9, bz = this.z + Math.cos(this.yaw) * back * 0.9;
+      if (this.hits(bx, bz, this.yaw)) this.unstick(Math.sign(push));
+    }
 
     // Height: front and back wheels each find their own ground.
     const sx = Math.sin(this.yaw), cz = Math.cos(this.yaw);
@@ -285,6 +329,7 @@ export function boxOf(car: Vehicle, x: number, y: number, z: number, yaw: number
   const hx = sn * car.half + cs * car.side, hz = cs * car.half + sn * car.side;
   car.body.min.set(x - hx, y - 0.2, z - hz);
   car.body.max.set(x + hx, y + 1.45, z + hz);
+  car.body.obb = { x, z, sin: Math.sin(yaw), cos: Math.cos(yaw), half: car.half, side: car.side };
 }
 
 /** What the driver sees around the windscreen: bonnet, dashboard, wheel, pillars and roof. */

@@ -264,6 +264,7 @@ export class Traffic {
     const hx = sn * CAR_HALF + cs * CAR_SIDE, hz = cs * CAR_HALF + sn * CAR_SIDE;
     c.body.min.set(c.x - hx, y - 0.2, c.z - hz);
     c.body.max.set(c.x + hx, y + 1.45, c.z + hz);
+    c.body.obb = { x: c.x, z: c.z, sin: Math.sin(c.yaw), cos: Math.cos(c.yaw), half: CAR_HALF, side: CAR_SIDE };
   }
 
   /** `eye` is the visitor; `others` are cars that nobody here drives. */

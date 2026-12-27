@@ -505,7 +505,7 @@ export class Autopilot {
       for (const v of s.vehicles) {
         const rx = v.x - s.x, rz = v.z - s.z;
         const along = rx * sy + rz * cy;
-        if (Math.abs(along) > lookV || Math.abs(rx * cy - rz * sy) > 2.6) continue;
+        if (Math.abs(along) > lookV || Math.abs(rx * cy - rz * sy) > 2.25) continue;
         const gap = Math.abs(along) - halfLen - 2.6;
         if (along > 0) clearAhead = Math.min(clearAhead, gap);
         else clearBehind = Math.min(clearBehind, gap);

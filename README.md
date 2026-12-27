@@ -38,6 +38,37 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 26 December 2026 (R100) — Cars can be touched, pushed, and unjammed
+
+External Claude patch, audited hunk-by-hunk and extended where the
+audit found gaps. The root cause of cars "touching at a distance":
+every car collision box was axis-aligned, so an angled car blocked
+the empty triangles at its corners — the visitor on foot, other
+cars, and the driven car all stopped up to a metre short of the
+visible bodywork. Cars now carry a turned footprint (OBB) set by
+`boxOf` — and, added here, by `Traffic.place` for moving traffic,
+which Claude's patch missed — and `overlapsAt` measures the true
+point-to-rectangle distance, so contact happens at the real flank
+and bumpers. The get-in prompt (already rectangle-based) now also
+triggers, since the feet can finally reach the car.
+
+Two escapes, per the request to unstick somehow:
+- Driven car jammed (pedal held, no movement for a second, and no
+  way back either) hops to the nearest clear spot, preferring away
+  from the driven direction, with a turn-on-the-spot fallback.
+  The no-way-back condition is ours: an ordinary pole touch or a
+  traffic queue still reverses out normally and never hops.
+- On foot, leaning into a parked car and pressing for ~0.6s pushes
+  it: it slides away and stops at walls and the shore edge.
+
+Autopilot also narrows its "vehicle ahead" corridor from 2.6m to
+2.25m on each side, so a car beside it is less often read as one
+in front. Verified with a headless physics probe (18/18): angled
+corner phantoms gone, flank/nose touch distances exact, driven
+car stops flush at a pole (0.00m gap) yet reverses freely, a
+car wedged between pole and wall hops clear within seconds, and
+a pushed parked car slides then stops dead at a wall.
+
 ### 26 December 2026 (R99) — The real map-tap bug: SVG taps read as "outside"
 
 Found with thanks to an external Claude audit, verified against the
