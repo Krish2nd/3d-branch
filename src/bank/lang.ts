@@ -59,10 +59,23 @@ export interface Access {
   /** The words floating above Eva while she speaks. */
   bubble: boolean;
 }
-export const accessStore = new Saved<Access>("sbi-access", { large: false, captions: false, simple: false, labels: true, bubble: true }, (v): v is Access => {
+export const accessStore = new Saved<Access>("sbi-access", { large: false, captions: false, simple: false, labels: false, bubble: false }, (v): v is Access => {
   const a = v as Access | null;
   return !!a && [a.large, a.captions, a.simple, a.labels, a.bubble].every((x) => typeof x === "boolean");
 });
+
+// R124: place tags + Eva's bubble now default OFF (see above). One-time
+// switch-off for values saved under the old defaults; every other choice
+// (large text, captions, simple mode) is kept exactly as saved.
+try {
+  if (!localStorage.getItem("sbi-access-tags-off")) {
+    const a = accessStore.get();
+    if (a.labels || a.bubble) accessStore.set({ ...a, labels: false, bubble: false });
+    localStorage.setItem("sbi-access-tags-off", "1");
+  }
+} catch {
+  /* storage blocked: the new defaults above still apply */
+}
 
 /** Marathi and Hindi share a script, so tell them apart by everyday Marathi words. */
 export function detectLang(text: string, fallback: Lang): Lang {

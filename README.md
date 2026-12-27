@@ -38,6 +38,19 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R124) — Place tags and Eva's bubble now off by default
+
+The two help toggles in the top bar — floating place name
+tags (pin) and the words floating above Eva (eye) — start
+OFF now, for new and existing visitors alike: a one-time
+switch turns off values saved under the old defaults, while
+your other accessibility choices are untouched. Tap either
+button any time to bring its aid back; the choice is
+remembered as before. The big hand button is Interact: it
+lights up when something is in reach — a staff member, a
+counter, the ATM, a chair — and tapping it uses that thing
+(the same as tapping the thing itself, or pressing Enter).
+
 ### 27 December 2026 (R123) — Voice-volume slider back, under Practice banking (volume only)
 
 The slider idea survives the R121 revert, minus the clips: a
