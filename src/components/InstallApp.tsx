@@ -26,6 +26,17 @@ window.addEventListener("appinstalled", () => {
 const isStandalone = () =>
   window.matchMedia("(display-mode: standalone)").matches ||
   Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+/**
+ * True inside a compiled wrapper (Android WebView, Capacitor, Cordova): there
+ * is no browser menu or install prompt in there, so install help is noise —
+ * the same reason standalone mode above is hidden. WebView user agents carry
+ * a "; wv)" marker; wrappers also inject a bridge object (Android/Capacitor/
+ * cordova) that a web page never has.
+ */
+const isWrapped = () => {
+  const w = window as unknown as { Android?: unknown; Capacitor?: unknown; cordova?: unknown };
+  return /;\s*wv\)/.test(navigator.userAgent) || w.Android !== undefined || w.Capacitor !== undefined || w.cordova !== undefined;
+};
 // iPadOS reports itself as a Mac, so check for touch as well.
 const isIos = () =>
   /iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
@@ -42,7 +53,7 @@ export default function InstallApp() {
     return () => changed.removeEventListener("change", update);
   }, []);
 
-  if (isStandalone()) return null;
+  if (isStandalone() || isWrapped()) return null;
   if (installed) {
     return <p role="status" className="start-small mt-3">Installed. Open it from your home screen.</p>;
   }

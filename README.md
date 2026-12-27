@@ -38,6 +38,17 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R133) — Install help hidden inside wrapped Android apps
+
+When this code is compiled into an installable app — PWA,
+trusted web activity, or a WebView/Capacitor/Cordova shell —
+the start screen no longer shows browser install instructions
+("open the browser menu, tap Install app…"): inside an app
+there is no browser menu, so the hint only confused. Detection
+adds WebView user-agent and wrapper-bridge signals to the
+existing standalone check. In a real browser tab the hints
+behave exactly as before.
+
 ### 27 December 2026 (R132) — Interact button now same size as the others
 
 The big 68px tap button is now 50px like Wave, Jump and Run,
