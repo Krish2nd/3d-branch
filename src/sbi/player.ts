@@ -227,20 +227,21 @@ export class Player {
   }
 
   /** In a car, which decides where they are. The driver sits on the steering side. */
-  ride(dt: number, at: { x: number; y: number; z: number; yaw: number; steer: number; seatDrop?: number; seatX?: number; gripR?: THREE.Vector3; gripL?: THREE.Vector3 }): void {
+  ride(dt: number, at: { x: number; y: number; z: number; yaw: number; steer: number; seatY?: number; seatZ?: number; seatX?: number; gripR?: THREE.Vector3; gripL?: THREE.Vector3 }): void {
     this.seat = this.slide = null;
     this.pos.set(at.x, at.y, at.z);
     this.vel.set(0, 0, 0);
     this.grounded = this.body.grounded = true;
-    // Low supercars: sink the seated driver (and view) so the head stays inside.
-    const drop = at.seatDrop ?? 0;
-    this.smoothEyeY = at.y + 1.18 - drop * 0.7;
+    // The car's measured seat: seatY is the avatar origin's height above the
+    // car's ground (the sit clip's toes rest at the origin, pelvis 0.59 up,
+    // head top 1.40 up). Low roofs sink the origin so the head stays inside;
+    // tall cars raise it so the shoes stay behind the sill, not under it.
+    const seatY = at.seatY ?? 0.02;
+    this.smoothEyeY = at.y + seatY + 1.16;
     const g = this.avatar.group;
     const side = at.seatX ?? -0.36;
-    // Origin at the footwell floor, as on a branch chair (the sit clip's toes rest
-    // at the origin, pelvis 0.59 up): feet inside the bodywork, pelvis on the seat,
-    // shoulders level with the wheel. Sinking lower buried the shins through the sill.
-    g.position.set(at.x + Math.cos(at.yaw) * side - Math.sin(at.yaw) * 0.12, at.y + 0.02 - drop, at.z - Math.sin(at.yaw) * side - Math.cos(at.yaw) * 0.12);
+    const seatZ = at.seatZ ?? -0.12;
+    g.position.set(at.x + Math.cos(at.yaw) * side + Math.sin(at.yaw) * seatZ, at.y + seatY, at.z - Math.sin(at.yaw) * side + Math.cos(at.yaw) * seatZ);
     this.facingYaw = at.yaw;
     g.rotation.y = at.yaw;
     // Both hands on the steering rim, posed like the guide's umbrella grip.

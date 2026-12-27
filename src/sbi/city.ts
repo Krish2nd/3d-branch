@@ -339,9 +339,9 @@ export function buildCity(mats: MaterialLib): CitySystem {
     const car: Vehicle = {
       name: spec.name, root: cg, half: spec.length / 2, side: spec.width / 2, turn: 0, lift: 0,
       paint: spec.paint, top: spec.top, accel: spec.accel, own: true, luxury: true, blurb: spec.blurb,
-      // A seated head needs ~1.36 m; coupés with less roof than that would wear
-      // the driver's head through the glass, so they sink by the difference.
-      seatDrop: spec.roadster ? 0 : THREE.MathUtils.clamp(1.36 - (spec.hoodH + spec.roofRise), 0, 0.24),
+      // Built-car seat height from its roof (head top ~1.40 m over the origin);
+      // the real model's measured seat replaces it when the model lands.
+      seatY: spec.roadster ? 0.02 : THREE.MathUtils.clamp(spec.hoodH + spec.roofRise - 1.48, -0.45, 0.25),
       body: { min: new THREE.Vector3(), max: new THREE.Vector3(), enabled: true, label: "luxury car" },
     };
     boxOf(car, x, GY, z, rotY);
@@ -786,14 +786,16 @@ export function buildCity(mats: MaterialLib): CitySystem {
         if (tiltPos) {
           const tilt = new THREE.Group();
           tiltPos.x = side * 0.37; // the real wheel's side, not the built car's
+          if (spec.seat) { tiltPos.y = spec.seat.wheel[0]; tiltPos.z = spec.seat.wheel[1]; } // the model's own wheel
           tilt.position.copy(tiltPos);
           tilt.rotation.x = tiltRx;
           const spin = new THREE.Group();
           tilt.add(spin);
           root.add(tilt);
           root.userData.steerWheel = spin;
-          root.userData.wheelR = 0.19;
+          root.userData.wheelR = spec.seat?.wheelR ?? 0.19;
           root.userData.seatX = side * 0.36;
+          if (spec.seat) { car.seatY = spec.seat.y; root.userData.seatZ = spec.seat.z; }
         }
         root.userData.repaint = real.repaint;
         root.userData.resetPaint = real.resetPaint;

@@ -22,8 +22,8 @@ export interface Vehicle {
   top?: number;
   /** Acceleration strength (the branch default when absent). */
   accel?: number;
-  /** Metres to sink the seated driver so their head stays under a low roof. */
-  seatDrop?: number;
+  /** Height of the seated driver's origin above the car's ground, measured per model. */
+  seatY?: number;
   body: Collider;
   /** Comes with the branch, so it has wheels that turn and glass. */
   own: boolean;
@@ -53,9 +53,9 @@ export type Fault = "red" | "side" | null;
 export class Drive {
   car: Vehicle | null = null;
 
-  /** How far the seated driver sinks for this car's roof height. */
-  get seatDrop(): number {
-    return this.car?.seatDrop ?? 0;
+  /** How high the seated driver's origin sits for this car (see Vehicle.seatY). */
+  get seatY(): number {
+    return this.car?.seatY ?? (this.car?.root.userData.seatY as number | undefined) ?? 0.02;
   }
   x = 0;
   y = 0;
@@ -89,12 +89,15 @@ export class Drive {
   private wheelR = 0.19;
   /** Lateral seat offset in car space: negative = car's right (India), positive = car's left. */
   seatX = -0.36;
+  /** Longitudinal pelvis offset in car space, measured per model. */
+  seatZ = -0.12;
 
   enter(car: Vehicle): void {
     this.car = car;
     this.wheelObj = (car.root.userData.steerWheel as THREE.Object3D | undefined) ?? null;
     this.wheelR = (car.root.userData.wheelR as number | undefined) ?? 0.19;
     this.seatX = (car.root.userData.seatX as number | undefined) ?? -0.36;
+    this.seatZ = (car.root.userData.seatZ as number | undefined) ?? -0.12;
     this.x = car.root.position.x;
     this.z = car.root.position.z;
     this.y = car.root.position.y + car.lift;

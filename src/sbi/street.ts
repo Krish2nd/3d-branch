@@ -130,6 +130,11 @@ export class StreetModels {
       inner.updateMatrixWorld(true);
       const bb = new THREE.Box3().setFromObject(inner);
       if (Number.isFinite(bb.min.y)) inner.position.y = -bb.min.y;
+      // Seat height from the model's roof: low cars sink the driver so the head
+      // stays inside; tall ones raise the origin so the shoes clear the sill.
+      const seatY = THREE.MathUtils.clamp(bb.max.y - bb.min.y - 1.49, -0.45, 0.25);
+      car.userData.seatY = seatY;
+      swheel.tilt.position.y += seatY - 0.02; // keep the wheel with the driver's shoulders
       car.add(inner);
       if (spot.parent) {
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

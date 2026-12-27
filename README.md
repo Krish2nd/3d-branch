@@ -38,6 +38,31 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R105) — Measured seats: head under the roof, shoes behind the sill, hands on the model's own wheel
+
+Device screenshots after R104: the Revuelto driver's head poked
+through the roof, and the Urus driver's shoes rested on the ground
+under the sill. R104's uniform +0.22m raise fixed the Urus leg but
+broke low-car head clearance. Seating is now per-model, measured
+from the Draco-decoded GLB vertices in normalised space (roof,
+cushion, steering wheel) — `seatDrop` is replaced by a measured
+`seatY` (avatar origin height) plus pelvis offset `seatZ` and the
+model's own wheel centre/radius as the grip anchor:
+
+- Supercars sink until the head (origin +1.40m) clears the measured
+  roof inner; the Urus rises to +0.14m so the shoes sit behind its
+  sill (measured 0.23m) instead of on the pavement.
+- Hands now grip each model's own steering wheel (measured centre
+  and radius), with the pelvis placed so the wheel is within arm
+  reach — the IK clamps, so targets had to be reachable, not hoped.
+- Street cars derive `seatY` from their model roof height at load
+  and their built wheel rises/falls with the driver's shoulders.
+
+Verified: per-car numeric checks (head clearance ≥2cm, reach
+≤0.60m, Urus shoe above sill) from measured roofs/cushions;
+typecheck and build clean. Visual confirmation needs the device
+(Revuelto + Urus in Avatar and POV views).
+
 ### 26 December 2026 (R104) — Cars sit on their tyres; driver sits properly
 
 From a device screenshot: the Urus floated, the seated driver's leg
