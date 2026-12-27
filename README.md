@@ -38,6 +38,15 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R125) — Interact button shows only when usable
+
+The big hand button no longer sits on screen permanently: it
+fades and scales in only while something is in reach to
+interact with (the same moments the hint pill names it), or
+while the "Sit on this chair?" prompt is up, and fades away
+otherwise. Nothing else changes — tapping the thing itself
+and the Enter key work exactly as before.
+
 ### 27 December 2026 (R124) — Place tags and Eva's bubble now off by default
 
 The two help toggles in the top bar — floating place name

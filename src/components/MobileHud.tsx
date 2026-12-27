@@ -280,7 +280,7 @@ export function MobileMenu(p: MenuProps) {
         <Row icon="home" label="Start over" note="From the front" onClick={p.onStartOver} />
         <Row icon="sliders" label="Help and settings" onClick={p.onHelp} />
       </div>
-      <div className="pt-3 text-center text-[11px] text-ink-2">Version R124</div>
+      <div className="pt-3 text-center text-[11px] text-ink-2">Version R125</div>
       {p.freezeNote && <div className="pb-3 text-center text-[11px] text-ink-2">{p.freezeNote}</div>}
     </div>
   );
@@ -292,6 +292,8 @@ export function TouchAction({
   label,
   big = false,
   lit = false,
+  inert = false,
+  className = "",
   onPress,
   onRelease,
 }: {
@@ -299,6 +301,9 @@ export function TouchAction({
   label: string;
   big?: boolean;
   lit?: boolean;
+  /** Hidden from interaction and tab order while faded out (see className). */
+  inert?: boolean;
+  className?: string;
   onPress: () => void;
   onRelease?: () => void;
 }) {
@@ -309,7 +314,8 @@ export function TouchAction({
     <button
       aria-label={label}
       aria-pressed={lit || undefined}
-      className={`glass flex touch-none items-center justify-center rounded-full transition active:scale-95 ${big ? "h-[68px] w-[68px]" : "h-[50px] w-[50px]"} ${lit ? "hud-on" : ""}`}
+      inert={inert || undefined}
+      className={`glass flex touch-none items-center justify-center rounded-full transition active:scale-95 ${big ? "h-[68px] w-[68px]" : "h-[50px] w-[50px]"} ${lit ? "hud-on" : ""} ${className}`}
       onPointerDown={(e) => {
         e.preventDefault();
         onPress();

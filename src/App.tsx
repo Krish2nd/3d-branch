@@ -3704,6 +3704,8 @@ export default function App() {
   }, [menuOpen, chatOpen, liftOpen, assetsOpen, helpOpen, panel, desk, extra, compact, carDetailOpen, driving]);
   const restricted = hint.startsWith(LOCKED);
   const hintName = restricted ? hint.slice(LOCKED.length) : hint;
+  /** The Interact (tap) button only appears while it can do something: a hint is in reach, or the sit prompt is up. */
+  const canInteract = (!restricted && !!hint) || !!seatAsk;
   const joinGuide = () => {
     const g = G.current;
     if (!g) return;
@@ -4053,7 +4055,15 @@ export default function App() {
                         if (G.current) G.current.joy.run = on;
                       }}
                     />
-                    <TouchAction icon="tap" label="Interact" big lit={!!hint && !restricted} onPress={() => G.current?.interact()} />
+                    <TouchAction
+                      icon="tap"
+                      label="Interact"
+                      big
+                      lit={canInteract}
+                      inert={!canInteract}
+                      className={canInteract ? "duration-200" : "pointer-events-none translate-y-2 scale-75 opacity-0 duration-200"}
+                      onPress={() => G.current?.interact()}
+                    />
                   </div>
                 </div>
               )}
