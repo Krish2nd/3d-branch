@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { LEAN, shrink } from "./lean";
 import { ArmLayer, reach } from "./limbs";
 import { CAST, loadWear, Wardrobe, type Look } from "./look";
+import { buildIdCard, type IdCardInfo } from "./idcard";
 import { AvatarAnimator, clipInfo, clipSkeletonFor, loadAvatar, loadClipSet, type Avatar as Rig, type ClipSet } from "rocketbox-threejs";
 
 /** What the arms do on top of the body: greet, offer/point while speaking, hold something, or work at a desk. */
@@ -37,6 +38,8 @@ interface AvatarOptions {
   seat?: "desk" | "bench";
   /** A visitor's own choice of person and clothes. */
   look?: Look;
+  /** Staff identity card to wear (bankers only; set by the NPC manager). */
+  idCard?: IdCardInfo;
 }
 
 const models = {
@@ -123,6 +126,8 @@ export class Avatar {
   /** What the hand does at a desk. */
   private task: "stamp" | "count" | null = null;
   private holding = 0;
+  /** The lanyard swing pivot at the neck, when wearing an identity card. */
+  private idPivot?: THREE.Group;
   private lift = 0;
   private wardrobe?: Wardrobe;
 
@@ -166,6 +171,7 @@ export class Avatar {
     try {
       this.update(this.intent, performance.now() / 1000, 0);
       if (contact) this.group.add(contact);
+      if (this.opts.idCard) this.mountIdCard(rig);
     } catch (error) {
       this.animator.dispose();
       this.animator = this.rig = this.clips = this.action = this.played = undefined;
@@ -231,6 +237,53 @@ export class Avatar {
     rig.setMorph("AK_09_EyeBlinkLeft", blink);
     rig.setMorph("AK_10_EyeBlinkRight", blink);
     this.updateFace(rig, now, dt);
+    // The identity card swings a little from the neck loop as the wearer moves.
+    if (this.idPivot) {
+      const sp = THREE.MathUtils.clamp(speed, 0, 2);
+      const ph = now * 7.0 + this.seed * 1.7;
+      const tx = 0.035 + Math.sin(ph) * 0.045 * sp + Math.sin(now * 1.3 + this.seed) * 0.006;
+      const tz = Math.sin(ph * 0.5 + 1.3) * 0.03 * sp;
+      this.idPivot.rotation.x = THREE.MathUtils.damp(this.idPivot.rotation.x, tx, 8, dt);
+      this.idPivot.rotation.z = THREE.MathUtils.damp(this.idPivot.rotation.z, tz, 8, dt);
+    }
+  }
+
+  /**
+   * Hangs the identity card from the chest bone: the mount is placed by where
+   * the spine, neck and clavicles actually are in this pose (group space, +z
+   * ahead), then reparented to the bone keeping that world transform, so the
+   * card rides every lean, breath and step of the clip from then on.
+   */
+  private mountIdCard(rig: Rig): void {
+    try {
+      this.group.updateWorldMatrix(true, true);
+      const at = (name: string, out: THREE.Vector3): boolean => {
+        const b = rig.getBone(name);
+        if (!b) return false;
+        this.group.worldToLocal(out.setFromMatrixPosition(b.matrixWorld));
+        return true;
+      };
+      const pelvis = new THREE.Vector3(), spine2 = new THREE.Vector3(), neck = new THREE.Vector3();
+      const clavL = new THREE.Vector3(), clavR = new THREE.Vector3();
+      if (!at("Bip01 Pelvis", pelvis) || !at("Bip01 Neck", neck)) return;
+      if (!at("Bip01 Spine2", spine2)) spine2.copy(pelvis).lerp(neck, 0.62);
+      const up = neck.clone().sub(pelvis).normalize();
+      const left = at("Bip01 L Clavicle", clavL) && at("Bip01 R Clavicle", clavR)
+        ? clavL.sub(clavR).normalize()
+        : new THREE.Vector3(1, 0, 0);
+      const fwd = new THREE.Vector3().crossVectors(left, up).normalize();
+      const trueUp = new THREE.Vector3().crossVectors(fwd, left).normalize();
+      const { mount, pivot } = buildIdCard(this.opts.idCard!);
+      this.idPivot = pivot;
+      mount.position.copy(spine2).addScaledVector(trueUp, 0.06).addScaledVector(fwd, 0.18);
+      mount.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(left, trueUp, fwd));
+      const bone = rig.getBone("Bip01 Spine2") ?? rig.getBone("Bip01 Spine1") ?? rig.getBone("Bip01 Spine");
+      if (!bone) return;
+      this.group.add(mount);
+      bone.attach(mount);
+    } catch {
+      this.idPivot = undefined;
+    }
   }
 
   private updateArms(rig: Rig, clips: ClipSet, animator: AvatarAnimator, dt: number): void {

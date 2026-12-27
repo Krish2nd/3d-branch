@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { World } from "./world";
-import type { Job } from "../bank/staff";
+import { STAFF, type Job } from "../bank/staff";
+import { DESIGNATIONS, FALLBACK_NAMES, type IdCardInfo } from "./idcard";
 import type { Avatar, AvatarLibrary, AnimState } from "./avatar";
 import { moveBody, resolveVertical, type PhysicsBody } from "./physics";
 import { GY } from "./city";
@@ -147,6 +148,8 @@ export class NPCManager {
   private welcomed = -Infinity;
   /** Small things in the hands of people at work. */
   private readonly tools: { who: NPC; notes: THREE.Mesh; stamp: THREE.Mesh }[] = [];
+  /** Card names already worn, so no two colleagues share one. */
+  private readonly cardNames = new Set<string>();
   /** It is raining: everyone who is out opens their umbrella. */
   raining = false;
   /** The straight walks outdoors, as x1, z1, x2, z2. */
@@ -163,13 +166,17 @@ export class NPCManager {
       role: NPC["role"],
       state: AnimState,
       seed: number,
-      manager = false
+      manager = false,
+      job?: Job
     ): NPC => {
       const avatar = people.create({
         role: manager ? "manager" : role === "staff" ? "staff" : role === "guard" ? "security" : "customer",
         female,
         pose: state,
         seat: role === "staff" && state !== "talk" ? "desk" : role === "sitter" ? "bench" : undefined,
+        // Bankers wear their identity card; customers, visitors and the
+        // outsourced guards never do.
+        idCard: role === "staff" ? this.cardFor(job, female) : undefined,
       }, seed);
       avatar.group.position.set(x, y, z);
       avatar.group.rotation.y = rotY;
@@ -229,7 +236,8 @@ export class NPCManager {
         "staff",
         sp.state === "type" ? "type" : sp.state === "stand" ? "talk" : "sit",
         i,
-        sp.style === "manager"
+        sp.style === "manager",
+        sp.job
       );
       n.job = sp.job;
     });
@@ -339,6 +347,35 @@ export class NPCManager {
       destination: n.destination.clone(),
       errand: n.errand ? { ...n.errand, goal: n.errand.goal.clone() } : undefined,
     }));
+  }
+
+  /** The identity a staff member's card carries: their staff-book name when
+   * they have one (and it is not already worn by a colleague on the same
+   * job), otherwise the next unused name in the book's spare list. */
+  private cardFor(job: Job | undefined, female: boolean): IdCardInfo {
+    const des = (job && DESIGNATIONS[job]) || (["Assistant Manager", "सहायक प्रबंधक"] as [string, string]);
+    const SURNAMES: [string, string][] = [
+      ["Sharma", "शर्मा"], ["Verma", "वर्मा"], ["Patel", "पटेल"], ["Iyer", "अय्यर"],
+      ["Khan", "ख़ान"], ["Das", "दास"], ["Gupta", "गुप्ता"], ["Singh", "सिंह"],
+      ["Patil", "पाटिल"], ["Nair", "नायर"], ["Bose", "बोस"], ["Rao", "राव"],
+    ];
+    const withSurname = (first: string, hindiFirst: string | undefined): [string, string | undefined] => {
+      if (first.includes(" ") || !hindiFirst) return [first, hindiFirst];
+      let h = 0;
+      for (const ch of first) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
+      const [en, hi] = SURNAMES[h % SURNAMES.length];
+      return [`${first} ${en}`, `${hindiFirst} ${hi}`];
+    };
+    const known = job ? STAFF[job].name : undefined;
+    let named = known ? withSurname(known[0], known[1]) : undefined;
+    if (!named || this.cardNames.has(named[0])) {
+      const fb = FALLBACK_NAMES.find((f) => f.female === female && !this.cardNames.has(f.name))
+        ?? FALLBACK_NAMES.find((f) => !this.cardNames.has(f.name));
+      named = fb ? [fb.name, fb.hindi] : named;
+    }
+    const [name, hindiName] = named ?? ["Staff Member", undefined];
+    this.cardNames.add(name);
+    return { name, hindiName, designation: des[0], hindiDesignation: des[1] };
   }
 
   private now = 0;

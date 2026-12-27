@@ -38,6 +38,28 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R112) — Staff wear their SBI identity cards
+
+Every banker in the branch now wears the identity card from the
+real thing: a blue printed SBI lanyard looped over the neck, a metal
+ring, and the card in its blue holder on the chest — SBI logo,
+photograph, and the wearer's own name and designation in English
+and Hindi (Cashier, Branch Manager, Assistant Manager (Digital),
+and so on by their desk). Cards are issued only to staff: customers,
+visitors and the security guards never wear one.
+
+The card is hung from the wearer's chest bone, placed from where
+their spine, neck and clavicles actually are, so it rides every
+lean, breath and step; a neck pivot lets it swing gently as they
+move. Names come from the staff book, with a spare list for the
+cash-office, credit and operations posts, and no two colleagues
+share a card name.
+
+Verified: typecheck clean; rendered headlessly with the game's own
+avatars (standing man, standing woman, seated at a desk) and
+checked card position, strap fall and text legibility from the
+front and close up.
+
 ### 27 December 2026 (R111) — Boats: no more crossing hulls, sinking, or stranding
 
 Both boats moor alongside the jetty now, one each side with bows to
