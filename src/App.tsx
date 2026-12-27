@@ -4073,15 +4073,16 @@ export default function App() {
               )}
               {!sheetOpen && !driving && (
                 <div className="hud-actions absolute z-20">
-                  {/* 2x2 grid: Wave/Jump left, Run/tap right. When Interact is
-                      hidden the tap slot collapses and Wave+Run glide (transforms,
-                      62px column step + 9px centring) so all three buttons nestle
-                      into the corner: Wave above Run flush right, Jump bottom-left. */}
-                  <div className="grid grid-cols-[50px_68px] items-end gap-3">
-                    <div className={`flex justify-center transition-transform duration-200 ${canInteract ? "" : "translate-x-[80px]"}`}>
+                  {/* 2x2 grid: Wave/Jump left, Run/tap right. Uniform 12px gaps in
+                      both states: the right column narrows 68px->50px (animated)
+                      when Interact hides, Run aligns to its left edge (not centred
+                      over the big tap button), and Wave+Run glide via transforms so
+                      all three buttons nestle flush into the corner. */}
+                  <div className={`grid items-end gap-3 transition-[grid-template-columns] duration-200 ${canInteract ? "grid-cols-[50px_68px]" : "grid-cols-[50px_50px]"}`}>
+                    <div className={`transition-transform duration-200 ${canInteract ? "" : "translate-x-[62px]"}`}>
                       <TouchAction icon="wave" label="Wave" onPress={() => G.current?.wave()} />
                     </div>
-                    <div className={`flex justify-center transition-transform duration-200 ${canInteract ? "" : "translate-x-[9px] translate-y-[62px]"}`}>
+                    <div className={`transition-transform duration-200 ${canInteract ? "" : "translate-y-[62px]"}`}>
                       <TouchAction
                         icon="run"
                         label="Run"

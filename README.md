@@ -38,6 +38,17 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R130) — Corner cluster spacing made uniform
+
+The cluster's gaps were uneven — a wide 30px beside Run
+against 12px elsewhere, because Run sat flush-right in the
+tap button's wide column — which looked distorted. Now every
+neighbour pair has the same 12px gap in both states: the
+right column animates 68px → 50px when Interact hides, Run
+aligns to the tap button's left edge instead of centred over
+it, and Wave's glide matches. The cluster is 130px wide with
+Interact showing, 112px without, anchored flush in the corner.
+
 ### 27 December 2026 (R129) — Wave joins Run in the corner when Interact hides
 
 With Interact gone, the three remaining buttons used to sit
