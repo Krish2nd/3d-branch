@@ -8,7 +8,7 @@ import { LEAN, shrink, crispTextures } from "./lean";
  * The real supercars of the luxury collection: Draco-compressed models authored in
  * centimetres (a 0.01 root scale) with their fronts already towards +z. Each is
  * scaled — multiplicatively, never reset — until it is its true length in metres,
- * centred on its wheels' midpoint and sitting on y=0.
+ * centred on its wheels' midpoint and resting on its tyres at y=0.
  */
 
 export interface RealCar {
@@ -36,7 +36,18 @@ export async function loadRealCar(file: string, targetLength: number, paintTest:
   scene.updateMatrixWorld(true);
   const box2 = new THREE.Box3().setFromObject(scene);
   const centre = box2.getCenter(new THREE.Vector3());
-  scene.position.set(-centre.x, -box2.min.y, -centre.z);
+  // Ground on the tyres, not the lowest bodywork: several models carry an
+  // underbody tray below the wheels (measured up to ~10cm), which would
+  // otherwise leave the car floating on its shadow.
+  const wheelBox = new THREE.Box3();
+  let wheelMin = Infinity;
+  scene.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh && /wheel|tire|tyre/i.test(o.name)) {
+      wheelBox.setFromObject(o);
+      wheelMin = Math.min(wheelMin, wheelBox.min.y);
+    }
+  });
+  scene.position.set(-centre.x, -(wheelMin < Infinity ? wheelMin : box2.min.y), -centre.z);
 
   const paints: { mat: THREE.MeshStandardMaterial; orig: number }[] = [];
   const test = new RegExp(paintTest);

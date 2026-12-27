@@ -38,6 +38,32 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 26 December 2026 (R104) — Cars sit on their tyres; driver sits properly
+
+From a device screenshot: the Urus floated, the seated driver's leg
+hung through the sill to the ground, and the hands reached up at
+the windshield. Two measured root causes:
+
+- **Floating luxury cars:** `loadRealCar` grounded each model by its
+  whole bounding box, but several models carry an underbody tray
+  below the tyres (measured from the GLB files: Artura/Elva ~10cm,
+  Urus ~5cm, SF90 ~3cm). Models are now grounded on their wheel
+  meshes' lowest point. (Street cars measured already grounded on
+  their tyres — unchanged.)
+- **Driver buried in the seat:** `ride()` placed the avatar origin
+  0.2m below ground level. The sit clip (measured: toes at origin,
+  pelvis +0.59m, head +1.26m) therefore put the toes under the car
+  and the pelvis at 0.39m, with shoulders ~0.2m below the wheel —
+  legs through the sill, hands up at the glass. The origin now sits
+  at the footwell floor (+0.02m, as on a branch chair): toes inside
+  the bodywork, pelvis on the seat, shoulders level with the wheel.
+  Low-supercar seatDrop behaviour is unchanged.
+
+Verified: sit-clip bone heights measured from the animation file;
+`ride()` probe (offsets, eye, drop) passes; typecheck and build
+clean. Visual confirmation needs the device (parking rows + one
+drive in Avatar and POV views).
+
 ### 26 December 2026 (R103) — Safer car push and unstick
 
 External Claude safety follow-up to R100, audited and applied with

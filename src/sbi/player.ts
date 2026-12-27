@@ -237,7 +237,10 @@ export class Player {
     this.smoothEyeY = at.y + 1.18 - drop * 0.7;
     const g = this.avatar.group;
     const side = at.seatX ?? -0.36;
-    g.position.set(at.x + Math.cos(at.yaw) * side - Math.sin(at.yaw) * 0.12, at.y - 0.2 - drop, at.z - Math.sin(at.yaw) * side - Math.cos(at.yaw) * 0.12);
+    // Origin at the footwell floor, as on a branch chair (the sit clip's toes rest
+    // at the origin, pelvis 0.59 up): feet inside the bodywork, pelvis on the seat,
+    // shoulders level with the wheel. Sinking lower buried the shins through the sill.
+    g.position.set(at.x + Math.cos(at.yaw) * side - Math.sin(at.yaw) * 0.12, at.y + 0.02 - drop, at.z - Math.sin(at.yaw) * side - Math.cos(at.yaw) * 0.12);
     this.facingYaw = at.yaw;
     g.rotation.y = at.yaw;
     // Both hands on the steering rim, posed like the guide's umbrella grip.
