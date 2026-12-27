@@ -38,20 +38,13 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
-### 27 December 2026 (R121) — Pre-recorded voices back for the five most-heard characters
+### 27 December 2026 (R122) — Pre-recorded voices reverted; back to phone voices
 
-Eva, the branch loudspeaker, Raj, Meera and the teller speak
-with real recorded voices again — the first batch of the voice
-restore, each character with their own distinct voice. 220
-lines are small recorded clips (about 5 MB total): English
-throughout, plus Raj's lecture in Hindi and Marathi. Captions
-now last exactly as long as the recording. Everything not yet
-recorded — dynamic lines and the other characters — keeps the
-device voice exactly as before, and falls back to it silently
-if a clip can't load. A new "Voice volume" slider in the menu
-sets every character voice together, clips and device readings
-alike, and is remembered between visits. The remaining
-characters get recorded voices in later batches.
+At the requester's call, R121 is undone: the 220 recorded
+clips and the voice-volume slider are removed, and every
+character speaks with the phone's own voice again, exactly as
+in R120. The clip playback wiring is gone from the build too;
+reverting this release would bring R121 back whole.
 
 ### 27 December 2026 (R120) — Voices back to normal pitch
 
