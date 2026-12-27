@@ -167,9 +167,23 @@ export class SharedVisit {
       this.last = ""; // send the newcomer our position even when standing still
     });
     room.onPeerLeave(({ peerId: id }) => {
+      this.seenPeers.delete(id);
       const b = this.bodies.get(id);
       if (!b) return;
       this.drop(b);
+      // A place is free: let in someone who connected while we were full.
+      const next = [...this.seenPeers].find((p) => !this.bodies.has(p));
+      if (next) {
+        this.addBody(next);
+        // Their one hello went past while they were waiting; in an open room
+        // everyone is "Visitor" anyway, so name them now rather than "…".
+        if (this.openRoom) {
+          const promoted = this.bodies.get(next);
+          if (promoted) promoted.name = "Visitor";
+        }
+        void this.hello?.send(wireHello(this.me), { target: next }).catch(() => undefined);
+        this.last = "";
+      }
       this.publishFriends();
       if (b.name) this.onEvent("leave", b.name);
     });
@@ -191,11 +205,11 @@ export class SharedVisit {
     for (let n = 1; n <= OPEN_ROOMS; n++) {
       await this.join(openCode(n), me, n);
       await this.settleOpen();
-      if (!this.room) return; // the visitor left while we were settling
-      const full = this.seenPeers.size > MAX_FRIENDS;
-      if (!full || n === OPEN_ROOMS) return;
+      if (!this.room || this.state.openRoom !== n) return; // left, or went elsewhere, while settling
+      if (this.seenPeers.size <= MAX_FRIENDS) return;
       this.leave();
     }
+    this.onEvent("full", "", "open"); // every open room is taken
   }
 
   /** Brief wait while peers arrive, so fullness is judged on who is really there. */
@@ -365,7 +379,8 @@ export class SharedVisit {
       const key = p.join();
       if (key !== this.last) {
         this.last = key;
-        void this.pose.send(p).catch(() => undefined);
+        // Only to those we show: anyone over the limit costs no data.
+        void this.pose.send(p, { target: [...this.bodies.keys()] }).catch(() => undefined);
       }
     }
     const now = performance.now() / 1000;

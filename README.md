@@ -38,6 +38,34 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 26 December 2026 (R102) — Open room gaps closed
+
+External Claude follow-up patch, applied after audit (one addition
+of ours, marked below). Four fixes to the R101 open room:
+
+- **Less wasted data:** pose updates are now sent only to the peers
+  actually shown (targeted by body id), not broadcast to everyone
+  connected — over-limit visitors waiting in the room cost nothing.
+  Promotion still works: when a shown peer leaves, the freed place
+  sends the newcomer our position at once.
+- **Freed places:** when someone leaves, a visitor who connected
+  while the room was full is let in immediately (their earlier
+  hello went past while waiting; in open rooms they are named
+  "Visitor" at promotion so they never show as "…" — ours).
+  Departed peers also leave the seen-peers set, so lobby fullness
+  counts only people actually there.
+- **All rooms full:** after Lobby 5 the visitor leaves the queue
+  and gets a clear toast ("All open rooms are full…") instead of
+  sitting invisible in a full lobby.
+- **Safer switching:** leaving or starting another visit while a
+  lobby is still being picked can no longer disturb the new visit
+  (the settle loop checks the room is still the one it picked).
+
+Joining stays tap-only (IP exposure). Verified: typecheck clean,
+production build checked. Real phone-to-phone behaviour remains
+device testing (Claude's simulated visitors split 6/2 as designed);
+20-30-person rooms and TURN remain the server stage.
+
 ### 26 December 2026 (R101) — Open room for visitors without a code
 
 Visit-together efficiency audit (external Claude analysis, verified

@@ -1351,7 +1351,7 @@ export default function App() {
         if (kind === "join") showToast(`${name} joined the visit`);
         else if (kind === "leave") showToast(`${name} left the visit`);
         else if (kind === "wave") showToast(`${name} waves at you`);
-        else if (kind === "full") showToast("Someone else tried to join, but the visit is full");
+        else if (kind === "full") showToast(text === "open" ? "All open rooms are full. Please try again in a little while." : "Someone else tried to join, but the visit is full");
         else if (extraRef.current !== "visit") showToast(`${name}: ${text}`);
         if (kind !== "leave") audio.beep(kind === "say" ? 940 : 740, 0.12, 0.07);
       };
