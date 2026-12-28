@@ -38,6 +38,20 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 28 December 2026 (R147) — Real CCTV camera feed beside the locker room
+
+The duplicated NOW SERVING boards right of the locker-room door are resolved: the
+big board is now a **CCTV monitor showing live pictures from four real cameras**
+placed in the branch — entrance lobby, banking hall, vault corridor and first
+floor. Each feed is rendered from a proper ceiling **bullet-camera prop** (body,
+sunshield, lens, status LED) mounted at the exact viewpoint, so the physical
+camera and its picture match. Tiles carry camera labels, timestamps and a REC
+indicator, refreshing round-robin about eight times a second; people move
+through them in real time. The small ticker further right keeps NOW SERVING and
+branch information, and the SBI Sentinel headlines screen stays on the door's
+left. Tapping the monitor opens its information card; Eva knows it too.
+
+
 ### 28 December 2026 (R146) — The real SBI Sentinel app, on the branch screen
 
 The screen beside the locker room now carries the actual **SBI Sentinel**

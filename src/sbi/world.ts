@@ -14,6 +14,7 @@ import {
   Placer,
   brochureRack,
   ceilingCCTV,
+  bulletCam,
   chequeBox,
   coffeeTable,
   execDesk,
@@ -108,6 +109,8 @@ export interface World {
   issueToken: () => number;
   /** Live snapshot for the SBI Sentinel feed/console. */
   sentinelState: () => SentinelState;
+  /** Cycles the CCTV monitor's real cameras, one render per call window. */
+  updateCameras: (renderer: THREE.WebGLRenderer, scene: THREE.Scene, dt: number) => void;
   /** A token for another customer. */
   takeTicket: () => number;
   restore: (s: { serving: number; token: number | null; access: string[] }) => void;
@@ -998,14 +1001,131 @@ export function buildWorld(events: BranchEvents): World {
   }
 
   const lobbyBoard = makeTickerCanvas(1024, 512);
-  const tvBoard = makeTickerCanvas(1024, 480);
+  const tvBoard = makeTickerCanvas(1024, 576);
   flushSign(1.7, 0.85, new THREE.MeshBasicMaterial({ map: lobbyBoard.tex }), 5.9, 2.05, -8.5, 0, 1, "GF", m.plasticDark);
-  flushSign(3.2, 1.45, new THREE.MeshBasicMaterial({ map: tvBoard.tex }), 3.4, 2.05, -8.5, 0, 1, "GF", m.plasticDark);
+  flushSign(3.2, 1.8, new THREE.MeshBasicMaterial({ map: tvBoard.tex }), 3.4, 2.05, -8.5, 0, 1, "GF", m.plasticDark);
   // SBI Sentinel: the live security-operations TV beside the locker-room door.
   const sentinelBoard = makeTickerCanvas(1024, 576);
   flushSign(2.8, 1.58, new THREE.MeshBasicMaterial({ map: sentinelBoard.tex }), -3.3, 2.05, -8.5, 0, 1, "GF", m.plasticDark);
   drawSentinel(sentinelBoard.ctx, 1024, 576, { serving: 11, cast: [], vaultOpen: false, staffOpen: false, t: Date.now() });
   sentinelBoard.tex.needsUpdate = true;
+  // CCTV monitor: four real cameras at the ceiling bullet positions render
+  // the live scene into the board right of the locker-room door. One camera
+  // is re-rendered per cycle (round-robin), so the cost stays tiny.
+  const cctvDefs: { label: string; pos: [number, number, number]; tgt: [number, number, number] }[] = [
+    { label: "CAM 01 · ENTRANCE LOBBY", pos: [6, 4.63, 5.5], tgt: [-1, 0.7, 11.2] },
+    { label: "CAM 02 · BANKING HALL", pos: [-12, 4.63, -2], tgt: [11, 0.4, 2.5] },
+    { label: "CAM 03 · VAULT CORRIDOR", pos: [14, 4.63, -6], tgt: [-2, 1.1, -8.6] },
+    { label: "CAM 04 · FIRST FLOOR", pos: [-8, 8.78, 8.5], tgt: [12, 5.2, -5] },
+  ];
+  const cctvCams = cctvDefs.map((d) => {
+    const cam = new THREE.PerspectiveCamera(62, 16 / 9, 0.1, 140);
+    // sit just ahead of the bullet housing's lens, not inside it
+    const from = new THREE.Vector3(d.pos[0], d.pos[1], d.pos[2]);
+    const to = new THREE.Vector3(d.tgt[0], d.tgt[1], d.tgt[2]);
+    cam.position.copy(from).addScaledVector(to.sub(from).normalize(), 0.3);
+    cam.lookAt(d.tgt[0], d.tgt[1], d.tgt[2]);
+    return cam;
+  });
+  const cctvRTs = cctvDefs.map(() => new THREE.WebGLRenderTarget(320, 180));
+  const cctvTiles = cctvDefs.map(() => {
+    const c = document.createElement("canvas");
+    c.width = 320;
+    c.height = 180;
+    return c;
+  });
+  const cctvPixels = new Uint8Array(320 * 180 * 4);
+  const pad2c = (n: number): string => String(n).padStart(2, "0");
+  function composeCctv(): void {
+    const ctx = tvBoard.ctx;
+    const W = tvBoard.canvas.width;
+    const H = tvBoard.canvas.height;
+    ctx.fillStyle = "#04070d";
+    ctx.fillRect(0, 0, W, H);
+    const now = new Date();
+    const stamp = `${pad2c(now.getHours())}:${pad2c(now.getMinutes())}:${pad2c(now.getSeconds())}`;
+    ctx.fillStyle = "#0a1626";
+    ctx.fillRect(0, 0, W, 38);
+    ctx.fillStyle = "#1d3a5f";
+    ctx.fillRect(0, 38, W, 1.5);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 19px Arial";
+    ctx.fillText("CCTV MONITOR", 14, 26);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#cfe8ff";
+    ctx.font = "700 16px ui-monospace, Menlo, monospace";
+    ctx.fillText(stamp, W - 92, 25);
+    if (now.getMilliseconds() % 1000 < 550) {
+      ctx.fillStyle = "#ff5a4e";
+      ctx.beginPath();
+      ctx.arc(W - 74, 19, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#ff5a4e";
+    ctx.font = "700 13px Arial";
+    ctx.fillText("REC", W - 14, 24);
+    ctx.textAlign = "left";
+    const mgn = 10;
+    const gap = 8;
+    const tileW = (W - mgn * 2 - gap) / 2;
+    const tileH = (H - 46 - gap) / 2;
+    cctvDefs.forEach((d, i) => {
+      const dx = mgn + (i % 2) * (tileW + gap);
+      const dy = 46 + Math.floor(i / 2) * (tileH + gap);
+      ctx.fillStyle = "#0a0f16";
+      ctx.fillRect(dx, dy, tileW, tileH);
+      // cover-crop the 16:9 feed into the tile
+      const sw = 320;
+      const sh = 320 * (tileH / tileW);
+      ctx.drawImage(cctvTiles[i], 0, (180 - sh) / 2, sw, sh, dx, dy, tileW, tileH);
+      ctx.strokeStyle = "rgba(255,255,255,0.22)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(dx, dy, tileW, tileH);
+      // camera label, top-left
+      ctx.fillStyle = "rgba(0,0,0,0.55)";
+      ctx.fillRect(dx, dy, 252, 24);
+      ctx.fillStyle = "#eaf2ff";
+      ctx.font = "700 14px Arial";
+      ctx.fillText(d.label, dx + 8, dy + 17);
+      // timestamp, bottom-right
+      ctx.font = "600 13px ui-monospace, Menlo, monospace";
+      const tw = ctx.measureText(stamp).width + 12;
+      ctx.fillStyle = "rgba(0,0,0,0.55)";
+      ctx.fillRect(dx + tileW - tw, dy + tileH - 22, tw, 22);
+      ctx.fillStyle = "#cfe8ff";
+      ctx.fillText(stamp, dx + tileW - tw + 6, dy + tileH - 7);
+    });
+  }
+  composeCctv();
+  tvBoard.tex.needsUpdate = true;
+  let cctvTimer = 1;
+  let cctvIdx = 0;
+  let cctvClock = 0;
+  function updateCameras(renderer: THREE.WebGLRenderer, scene: THREE.Scene, dt: number): void {
+    cctvTimer += dt;
+    cctvClock += dt;
+    if (cctvTimer < 0.12) return;
+    cctvTimer = 0;
+    const i = cctvIdx;
+    cctvIdx = (cctvIdx + 1) % cctvCams.length;
+    const d = cctvDefs[i];
+    const sway = Math.sin(cctvClock * 0.11 + i * 1.7) * 0.5;
+    cctvCams[i].lookAt(d.tgt[0] + sway, d.tgt[1], d.tgt[2]);
+    renderer.setRenderTarget(cctvRTs[i]);
+    renderer.render(scene, cctvCams[i]);
+    renderer.readRenderTargetPixels(cctvRTs[i], 0, 0, 320, 180, cctvPixels);
+    renderer.setRenderTarget(null);
+    const tctx = cctvTiles[i].getContext("2d")!;
+    const img = tctx.createImageData(320, 180);
+    const rowB = 320 * 4;
+    for (let y = 0; y < 180; y++) img.data.set(cctvPixels.subarray((179 - y) * rowB, (180 - y) * rowB), y * rowB);
+    tctx.putImageData(img, 0, 0);
+    composeCctv();
+    tvBoard.tex.needsUpdate = true;
+  }
+
 
   // Service pods
   const podDefs: [number, number, string, string][] = [
@@ -1061,9 +1181,14 @@ export function buildWorld(events: BranchEvents): World {
   exitSign(env, 19.2, 2.75, -11.2, WEST, 4.85, "GF");
   exitSign(env, 0, 3.3, 11.86, SOUTH, 4.85, "GF");
   for (const [cx, cz, fy, grp] of [
-    [-6, 5.5, 4.85, "GF"], [6, 5.5, 4.85, "GF"], [-12, -2, 4.85, "GF"], [14, -6, 4.85, "GF"], [0, 10.5, 4.85, "GF"],
-    [-10, -6, 9.0, "FF"], [10, -6, 9.0, "FF"], [-8, 8.5, 9.0, "FF"], [10, 9, 9.0, "FF"],
+    [-6, 5.5, 4.85, "GF"], [0, 10.5, 4.85, "GF"],
+    [-10, -6, 9.0, "FF"], [10, -6, 9.0, "FF"], [10, 9, 9.0, "FF"],
   ] as [number, number, number, string][]) ceilingCCTV(env, cx, fy, cz, grp);
+  // Bullet cameras whose feeds fill the CCTV monitor beside the locker room.
+  bulletCam(env, 6, 4.85, 5.5, -1, 0.7, 11.2, "GF");
+  bulletCam(env, -12, 4.85, -2, 11, 0.4, 2.5, "GF");
+  bulletCam(env, 14, 4.85, -6, -2, 1.1, -8.6, "GF");
+  bulletCam(env, -8, 9.0, 8.5, 12, 5.2, -5, "FF");
 
   // Ceiling troffers instanced (top face touches ceiling soffit)
   {
@@ -1306,6 +1431,12 @@ export function buildWorld(events: BranchEvents): World {
   sentinelProxy.userData.hotspot = sentinelH;
   root.add(sentinelProxy);
   interactables.push(sentinelProxy);
+  const cctvH = hs("cctv", "CCTV Monitor", [3.4, 0, -6.6], [3.4, 2.0, -8.5], "CCTV Monitor — Live Cameras", "Live security cameras from around the branch: the entrance lobby, the banking hall, this vault corridor beside the locker-room door, and the first floor. The bullet cameras on the ceiling are the ones producing this feed.", "info");
+  const cctvProxy = new THREE.Mesh(new THREE.BoxGeometry(3.3, 1.9, 0.5), new THREE.MeshBasicMaterial({ visible: false }));
+  cctvProxy.position.set(3.4, 2.05, -8.42);
+  cctvProxy.userData.hotspot = cctvH;
+  root.add(cctvProxy);
+  interactables.push(cctvProxy);
   hs("lobby", "Lobby", [0, 0, 9.8], [0, 1.5, 7.4], "Entrance Lobby & Security", "Automatic glass doors open into a double-height atrium lobby with metal-detector security screening and CCTV cameras.");
   hs("reception", "Reception", [-5.2, 0, 7.6], [-7.2, 1.3, 9.2], "Reception & 'May I Help You'", "Staff assist with directions, forms, passbook guidance and general enquiries.");
   hs("guide_desk", "Guide Desk", [8.8, 0, 8.2], [8.8, 1.1, 9.55], "Eva — Your Guide", "Eva sits at her own desk just inside the entrance. Open the chat or ask anything and she will come to you; she can walk you to any place in the branch.", "info");
@@ -1484,7 +1615,7 @@ export function buildWorld(events: BranchEvents): World {
   let qTimer = 0;
   let boardTimer = 0;
   let tickerOffset = 0;
-  const boards = [lobbyBoard, tvBoard];
+  const boards = [lobbyBoard];
   const castPool: SentinelCast[] = [];
   let castPts: SentinelCast[] = [];
   let sentinelTimer = 0;
@@ -1645,6 +1776,7 @@ export function buildWorld(events: BranchEvents): World {
     setInteriorLightsFull,
     issueToken,
     sentinelState: sentinelSnapshot,
+    updateCameras,
     takeTicket,
     restore,
     get access() {

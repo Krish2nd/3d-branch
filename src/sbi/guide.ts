@@ -932,6 +932,10 @@ export class Guide {
       text = "That is SBI Sentinel, on the back wall beside the locker room door. It shows live cyber-security headlines — news about SBI, banking fraud and global threats, with severity ratings. Tap the screen to open the full SBI Sentinel app.";
       hotspotId = "sentinel";
       topic = "SBI Sentinel";
+    } else if (has("cctv screen", "camera feed", "camera monitor", "live cameras")) {
+      text = "That is the CCTV monitor on the back wall, right of the locker room door. It shows live pictures from the branch cameras — the entrance lobby, the banking hall, this vault corridor and the first floor.";
+      hotspotId = "cctv";
+      topic = "CCTV monitor";
     } else if (has("security", "cctv", "camera", "safe")) {
       text = "There is a security arch at the door, a guard, cameras on both floors and a strong room. But your best protection is your own. Never tell anyone your PIN or OTP, not even bank staff.";
       hotspotId = "lobby";
