@@ -38,6 +38,16 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R137) — Tap hint pill sits at the bottom, not centre screen
+
+The "Fill in a slip" hint pill was lifted 164px off the
+bottom on phones — on a landscape phone (~390px tall) that
+put it dead-centre, covering the action. Landscape now
+drops it to 12px, bottom-centre between the touch sticks
+with the centre of the screen clear. Portrait drops to
+150px, just above the joystick row (which tops out at
+146px), still clear of the controls.
+
 ### 27 December 2026 (R136) — Darkness around start card removed
 
 Following R135, the remaining darkening is gone too: the

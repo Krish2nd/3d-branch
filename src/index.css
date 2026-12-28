@@ -1397,7 +1397,7 @@ kbd {
     top: calc(66px + var(--safe-t));
   }
   .hud-hint {
-    bottom: calc(164px + var(--safe-b));
+    bottom: calc(150px + var(--safe-b));
     left: 50%;
     translate: -50% 0;
     max-width: calc(100vw - 48px);
@@ -1549,7 +1549,7 @@ kbd {
     width: min(300px, calc(100vw - 420px));
   }
   .hud-hint {
-    bottom: calc(164px + var(--safe-b));
+    bottom: calc(12px + var(--safe-b));
     left: 50%;
     translate: -50% 0;
     max-width: calc(100vw - 400px);
