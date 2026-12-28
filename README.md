@@ -38,6 +38,19 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R138) — Desktop gets the mobile control buttons
+
+Desktop previously hid the joystick and the Wave / Run /
+Jump / Tap cluster (touch-device gate), leaving only
+keyboard shortcuts a first-time visitor cannot discover.
+The same controls now render on desktop in the identical
+layout — joystick bottom-left, action cluster bottom-right,
+Horn/Brake while driving — driven by mouse (drag the pad,
+click the buttons) while keyboard input keeps working
+underneath. The WASD hint bar yields whenever the buttons
+are on screen, and the hint pill becomes tappable with the
+tap icon whenever they show.
+
 ### 27 December 2026 (R137) — Tap hint pill sits at the bottom, not centre screen
 
 The "Fill in a slip" hint pill was lifted 164px off the

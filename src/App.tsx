@@ -3640,8 +3640,11 @@ export default function App() {
     openOnly(menuOpen ? null : "menu");
   };
   const sheetOpen = compact && (menuOpen || chatOpen || liftOpen || assetsOpen || helpOpen || !!panel || !!desk || !!extra);
-  // A side sheet in landscape leaves the joystick thumb free.
-  const showSticks = isTouchDevice && !docked && (!sheetOpen || landscape);
+  // A side sheet in landscape leaves the joystick thumb free. The pad and
+  // action buttons show on desktop too (mouse-draggable / clickable), so a
+  // first-time visitor never has to guess the keyboard shortcuts.
+  const showSticks = !docked && (!sheetOpen || landscape);
+  const sticksVisible = showSticks && (mode === "fp" || mode === "tp" || (mode === "orbit" && driving));
   // Hiding the sticks (a sheet opened on a portrait phone) unmounts the pad mid-hold: a resting
   // thumb would otherwise leave the lever — or a jump/brake key — stuck on, and every map walk
   // would be cancelled the instant it started because the visitor's "hand" never let go.
@@ -3997,8 +4000,8 @@ export default function App() {
 
           {/* What the visitor is looking at */}
           {canAct && hint && !sheetOpen && !docked && !desk && (
-            <button onClick={() => G.current?.interact()} className={`hud-hint glass absolute z-20 flex items-center gap-2.5 rounded-2xl py-2 pl-3 pr-4 text-[15px] font-medium ${compact ? "active:scale-95" : "pointer-events-none"}`}>
-              {restricted ? <Icon name="lock" solid className="h-5 w-5 shrink-0 text-ink-2" /> : compact || isTouchDevice ? <Icon name="tap" solid className="h-5 w-5 shrink-0 text-link" /> : <kbd>E</kbd>}
+            <button onClick={() => G.current?.interact()} className={`hud-hint glass absolute z-20 flex items-center gap-2.5 rounded-2xl py-2 pl-3 pr-4 text-[15px] font-medium ${compact || sticksVisible ? "active:scale-95" : "pointer-events-none"}`}>
+              {restricted ? <Icon name="lock" solid className="h-5 w-5 shrink-0 text-ink-2" /> : compact || isTouchDevice || sticksVisible ? <Icon name="tap" solid className="h-5 w-5 shrink-0 text-link" /> : <kbd>E</kbd>}
               <span className="truncate">{hintName}</span>
               {restricted && <span className="shrink-0 text-ink-2">Restricted</span>}
             </button>
@@ -4006,7 +4009,7 @@ export default function App() {
           {!access.simple && !docked && !chatOpen && mode !== "orbit" && mode !== "cinematic" && extra !== "map" && G.current && (
             <MiniMap plans={G.current.plans} city={G.current.city} live={live} onOpen={() => openExtra("map")} />
           )}
-          {!compact && !isTouchDevice && showKeys && !docked && !chatOpen && !desk && (
+          {!compact && !isTouchDevice && !sticksVisible && showKeys && !docked && !chatOpen && !desk && (
             <div className={`glass pointer-events-none absolute left-3 z-20 flex h-12 items-center gap-4 "bottom-[68px]" rounded-2xl px-3.5 text-sm text-ink-2`}>
               <span className="flex items-center gap-1"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> {driving ? "drive" : "walk"}</span>
               <span className="hidden items-center gap-1.5 lg:flex"><kbd>{driving ? "Space" : "Shift"}</kbd> {driving ? "brake" : "run"}</span>
@@ -4016,7 +4019,7 @@ export default function App() {
           )}
 
           {/* Touch joystick & actions */}
-          {showSticks && (mode === "fp" || mode === "tp" || (mode === "orbit" && driving)) && (
+          {sticksVisible && (
             <>
               <div
                 ref={joyRef}
