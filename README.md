@@ -4,7 +4,7 @@ A two-storey bank branch you can walk through in the browser, on a computer, a p
 VR headset. Visitors learn how a branch works and practise everyday banking with pretend
 money, in English, Hindi or Marathi.
 
-**Open it: https://krish2nd.github.io/sbi-metaverse-branch/**
+**Open it: https://krish2nd.github.io/3d-branch/**
 
 > Unofficial demo. It is not affiliated with or endorsed by State Bank of India. No real
 > account, card or money is involved. Rates, limits and rules are for practice and can be

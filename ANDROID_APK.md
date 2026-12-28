@@ -6,7 +6,7 @@ Read this before wrapping or porting. The web app remains the source of truth
 unless a decision below says otherwise.
 
 **Captured at:** web version **R45** (26 December 2026), live at
-https://krish2nd.github.io/sbi-metaverse-branch/
+https://krish2nd.github.io/3d-branch/
 
 **How to use:** §2 is the problem register — every reported issue, its root-cause
 lesson, and the behaviour the APK must preserve. §3–§4 are the current graphics,
