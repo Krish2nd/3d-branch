@@ -929,7 +929,7 @@ export class Guide {
       hotspotId = "insur";
       topic = "Insurance & investments";
     } else if (has("sentinel", "security screen", "security tv", "monitoring screen")) {
-      text = "That is SBI Sentinel, the security screen on the back wall beside the locker room door. It shows live camera tiles of the lobby, the banking hall, the counters and vault corridor, and the first floor, with the vault and staff-door sensors. Tap the screen to open the Sentinel console.";
+      text = "That is SBI Sentinel, on the back wall beside the locker room door. It shows live cyber-security headlines — news about SBI, banking fraud and global threats, with severity ratings. Tap the screen to open the full SBI Sentinel app.";
       hotspotId = "sentinel";
       topic = "SBI Sentinel";
     } else if (has("security", "cctv", "camera", "safe")) {

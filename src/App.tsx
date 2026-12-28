@@ -50,7 +50,7 @@ import { slipStore } from "./bank/slip";
 import { jobAt, STAFF, type Job } from "./bank/staff";
 import TalkPanel from "./bank/talk";
 import { AutoWalk } from "./sbi/autowalk";
-import { drawSentinel, type SentinelState } from "./sbi/sentinel";
+import { fetchSentinelStories, SENTINEL_APP_URL, type SentinelState } from "./sbi/sentinel";
 import { Chairs } from "./sbi/chairs";
 import { Held, SIPS, type HeldKind } from "./sbi/held";
 import { CAST } from "./sbi/look";
@@ -304,7 +304,7 @@ export default function App() {
   const [panel, setPanel] = useState<Hotspot | null>(null);
   const [sentinelOpen, setSentinelOpen] = useState(false);
   const [sentinelSnap, setSentinelSnap] = useState<SentinelState | null>(null);
-  const sentinelCanvasRef = useRef<HTMLCanvasElement>(null);
+
   const [myToken, setMyToken] = useState<number | null>(null);
   const [serving, setServing] = useState(11);
   /** The notice about the token: once for each token, and gone for good once it is closed. */
@@ -1338,7 +1338,7 @@ export default function App() {
             if (h.action === "sentinel") {
               setPanel(null);
               setSentinelOpen(true);
-              if (vrActive()) G.current?.guide.say("SBI Sentinel — live security monitoring. The console is open.");
+              if (vrActive()) G.current?.guide.say("SBI Sentinel — live cyber intelligence. The console is open.");
               return true;
             }
             setSentinelOpen(false);
@@ -3668,19 +3668,21 @@ export default function App() {
   // first-time visitor never has to guess the keyboard shortcuts.
   const showSticks = !docked && (!sheetOpen || landscape);
   const sticksVisible = showSticks && (mode === "fp" || mode === "tp" || (mode === "orbit" && driving));
-  // Sentinel console: repaint the live feed while it is open.
+  // Sentinel: pull the companion app's live feed for the in-world TV, and
+  // keep the console's branch-status line fresh while it is open.
+  useEffect(() => {
+    void fetchSentinelStories();
+    const iv = window.setInterval(() => void fetchSentinelStories(), 600000);
+    return () => window.clearInterval(iv);
+  }, []);
   useEffect(() => {
     if (!sentinelOpen) return;
-    const draw = () => {
+    const tick = () => {
       const snap = G.current?.world.sentinelState();
-      if (!snap) return;
-      const cv = sentinelCanvasRef.current;
-      const ctx = cv?.getContext("2d");
-      if (cv && ctx) drawSentinel(ctx, cv.width, cv.height, snap);
-      setSentinelSnap(snap);
+      if (snap) setSentinelSnap(snap);
     };
-    draw();
-    const iv = window.setInterval(draw, 250);
+    tick();
+    const iv = window.setInterval(tick, 1000);
     return () => window.clearInterval(iv);
   }, [sentinelOpen]);
   // Hiding the sticks (a sheet opened on a portrait phone) unmounts the pad mid-hold: a resting
@@ -4279,7 +4281,19 @@ export default function App() {
                 <h3 className="panel-title pt-1.5">SBI Sentinel</h3>
                 <CloseButton onClick={() => setSentinelOpen(false)} label="Close Sentinel console" />
               </div>
-              <canvas ref={sentinelCanvasRef} width={800} height={450} className="w-full rounded-xl border border-white/10 bg-[#04070d]" aria-label="Live Sentinel security feed" />
+              <iframe
+                src={SENTINEL_APP_URL}
+                title="SBI Sentinel — Cyber Intelligence"
+                className="w-full rounded-xl border border-white/10 bg-[#04070d]"
+                style={{ height: "min(60vh, 520px)" }}
+                loading="lazy"
+              />
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                <a href={SENTINEL_APP_URL} target="_blank" rel="noreferrer" className="btn btn-go">
+                  Open SBI Sentinel app
+                </a>
+                <button onClick={() => setSentinelOpen(false)} className="btn">Close</button>
+              </div>
               <div className="mt-3 grid gap-1.5 text-sm text-ink-2">
                 {sentinelSnap ? (
                   <>
@@ -4288,7 +4302,7 @@ export default function App() {
                       <span className="font-semibold text-ink">Staff areas:</span> {sentinelSnap.staffOpen ? "Open" : "Secured"} ·{" "}
                       <span className="font-semibold text-ink">Now serving:</span> T-{String(sentinelSnap.serving).padStart(3, "0")}
                     </p>
-                    <p>Four cameras watch the entrance lobby, banking hall, counters and vault corridor, and the first floor. The cyan marker is you; the white diamond is Eva.</p>
+                    <p>The full SBI Sentinel dashboard — SBI and India cyber news, global threats, notes and bookmarks. The screen beside the locker room mirrors its latest headlines.</p>
                   </>
                 ) : (
                   <p>Connecting to Sentinel…</p>

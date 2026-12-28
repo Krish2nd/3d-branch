@@ -38,6 +38,19 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 28 December 2026 (R146) — The real SBI Sentinel app, on the branch screen
+
+The screen beside the locker room now carries the actual **SBI Sentinel**
+cyber-intelligence dashboard (the companion app at
+krish2nd.github.io/sbi-sentinel). It fetches the app's published feed and rotates
+the top headlines on the in-world TV — SBI and India stories first, then
+critical/high global alerts — each with source, severity colour and age, plus
+live story counts and the branch's vault/NOW SERVING status. Tapping the screen
+("another screen") opens the **full Sentinel app** in the console, with a button
+to open it standalone. Offline or if the feed is unreachable, the TV falls back
+to the schematic branch-security view. Eva's answers updated to match.
+
+
 ### 28 December 2026 (R145) — Sentinel moved beside the locker room
 
 Per feedback, the SBI Sentinel screen moves from high over the entrance doors to the
