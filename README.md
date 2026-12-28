@@ -38,6 +38,24 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R139) — Desktop keyboard turning: camera follows behind
+
+On desktop, A/D used to strafe sideways from a fixed camera
+yaw, so keyboard-only walking left the camera standing
+behind while the avatar walked away; the follow behaviour
+only appeared on map walks (AutoWalk turns the yaw) and on
+mobile (finger-drag look). On foot in Avatar/POV view, A/D
+and the arrow keys now turn the visitor at 2.2 rad/s
+(scaled by the look-speed setting) with the strafe removed,
+so W walks where the camera faces and the third-person
+camera settles behind again. Cars and boats still steer
+with A/D, the phone stick is untouched, and a docked
+screen still undocks on the first press. Two opening-flight
+fixes ride along: a mouse click now ends the arrival
+flight like a touch does, and the flight advances in real
+elapsed time instead of capped simulation time, so a slow
+laptop no longer stretches it into minutes.
+
 ### 27 December 2026 (R138) — Desktop gets the mobile control buttons
 
 Desktop previously hid the joystick and the Wave / Run /

@@ -1805,6 +1805,7 @@ export default function App() {
         dragX = 0,
         dragY = 0;
       const onMouseDownDrag = (e: MouseEvent) => {
+        if (arriveRef.current >= 0) arriveRef.current = 99; // a click ends the opening flight, as a touch does
         if (modeRef.current === "tp" && !document.pointerLockElement) {
           mouseDrag = true;
           dragX = e.clientX;
@@ -2392,7 +2393,15 @@ export default function App() {
         inputState.b = allowMove ? Math.max(-1, Math.min(1, kf + joy.f)) * -1 : 0;
         // Compute signed forward/right directly to avoid double counting
         const fwd = Math.max(-1, Math.min(1, kf + joy.f - joy.b));
-        const rgt = Math.max(-1, Math.min(1, kr + joy.r - joy.l));
+        // Keyboard on foot: left and right turn the visitor, so the camera stays
+        // behind wherever they head. Cars and boats still steer with them, and
+        // the phone stick (with a finger to look) is unchanged.
+        const keyTurns = !drive.car && !sail.boat && !player.seat && !vr.active && !dockedRef.current && (curMode === "tp" || curMode === "fp");
+        if (keyTurns && kr) {
+          walk.looked();
+          player.yaw -= kr * 2.2 * settingsStore.get().look * dt;
+        }
+        const rgt = Math.max(-1, Math.min(1, (keyTurns ? 0 : kr) + joy.r - joy.l));
         inputState.f = allowMove ? Math.max(0, fwd) : 0;
         inputState.b = allowMove ? Math.max(0, -fwd) : 0;
         inputState.r = allowMove ? Math.max(0, rgt) : 0;
@@ -2778,7 +2787,8 @@ export default function App() {
 
         // The opening: from across the street down to the visitor at the ramp.
         if (arriveRef.current >= 0) {
-          arriveRef.current += dt;
+          // Real time, so a slow computer does not stretch the flight into minutes.
+          arriveRef.current += Math.min(0.5, dtMs / 1000);
           const k = arriveRef.current / ARRIVAL;
           const skip = byHand || curMode !== "tp" || mirrorRef.current !== null || vr.active || !!drive.car || player.pos.z < 14;
           if (k >= 1 || skip) {
