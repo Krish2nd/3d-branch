@@ -38,6 +38,22 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R143) — Start-card readability restored without the dark wash
+
+R142's lightening went too far: over the bright photo the
+busy detail (bridge cables, glitter water, road lines)
+competed with the pale small lines and everything
+flattened. The workaround restores contrast locally
+instead of shading the whole screen: the card navy moves
+to a mid-strength 0.74/0.82 alpha (still far lighter than
+the original 0.88/0.93), backdrop blur doubles to 12px so
+photo detail melts behind the glass, the gold border
+strengthens, and the pale lines (sub-line, avatar-picker
+heading, ready line, continue link, hint and error text)
+gain targeted dark text-shadows — the same technique the
+HUD hint pill already uses. The screen shade stays
+removed; only the card's text neighbourhood darkens.
+
 ### 27 December 2026 (R142) — Brace-screen shade removed; start card lightened
 
 The "Brace yourself" screen still carried the same kind of
