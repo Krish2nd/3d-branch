@@ -38,6 +38,14 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R135) — Soft black banner behind start card removed
+
+The start card's wide drop shadow (54px blur) read as a soft
+black banner against the bright sunset photo — obvious in
+landscape, hidden in portrait where the card fills the
+width. The shadow is now a normal tight card shadow
+(18px blur); the card's border and gold glow are unchanged.
+
 ### 27 December 2026 (R134) — Icon name is now "3D Branch"
 
 Only the name shown below the app icon changed: the manifest
