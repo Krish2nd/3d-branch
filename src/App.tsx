@@ -2284,6 +2284,7 @@ export default function App() {
       let lastTick = 0;
       let fastest = Infinity;
       let drawEvery = 1;
+      let turn = 0; // keyboard turning, eased like the map walk's
       let idleEvery = 1;
       // Quiet-phone saver: once no finger or key has moved for a few
       // seconds, draw at about 30/s instead of the limited rate above.
@@ -2397,15 +2398,16 @@ export default function App() {
         // behind wherever they head. Cars and boats still steer with them, and
         // the phone stick (with a finger to look) is unchanged.
         const keyTurns = !drive.car && !sail.boat && !player.seat && !vr.active && !dockedRef.current && (curMode === "tp" || curMode === "fp");
-        if (keyTurns && kr) {
-          walk.looked();
-          player.yaw -= kr * 2.2 * settingsStore.get().look * dt;
-        }
+        turn = keyTurns ? turn + (kr - turn) * (1 - Math.exp(-dt * 3.2)) : 0;
+        if (keyTurns && kr) walk.looked();
+        if (keyTurns) player.yaw -= turn * 2.2 * settingsStore.get().look * dt;
         const rgt = Math.max(-1, Math.min(1, (keyTurns ? 0 : kr) + joy.r - joy.l));
         inputState.f = allowMove ? Math.max(0, fwd) : 0;
         inputState.b = allowMove ? Math.max(0, -fwd) : 0;
         inputState.r = allowMove ? Math.max(0, rgt) : 0;
         inputState.l = allowMove ? Math.max(0, -rgt) : 0;
+        // A turn key alone walks into the turn, as the map walk does, instead of pivoting.
+        if (keyTurns && kr && !kf && !joy.f && !joy.b) inputState.f = 1;
         inputState.run = keys.has("ShiftLeft") || keys.has("ShiftRight") || joy.run;
         inputState.jump = allowMove && keys.has("Space");
 

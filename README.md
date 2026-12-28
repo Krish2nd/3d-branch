@@ -38,6 +38,22 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R140) — Keyboard turning walks and curves like the map walk
+
+R139 turned on the spot: A/D rotated the visitor without
+moving. Map walk (Click & Go / autopilot) instead walks
+forward continuously while its heading eases toward the
+route at 3.2/s, and the follow camera swings behind. The
+keyboard now matches that feel: the turn rate itself is
+eased at the same 3.2/s constant AutoWalk uses, and
+pressing A/D alone also walks forward into the curve —
+no pivot, no strafe. W/A/S/D combinations curve the same
+way. The only remaining difference from Click & Go is who
+steers: the map walk picks the route and avoids obstacles,
+the keys follow you. Cars, boats and the phone stick are
+unchanged; releasing a turn key lets the heading settle
+smoothly rather than stopping dead.
+
 ### 27 December 2026 (R139) — Desktop keyboard turning: camera follows behind
 
 On desktop, A/D used to strafe sideways from a fixed camera
