@@ -38,6 +38,15 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R134) — Icon name is now "3D Branch"
+
+Only the name shown below the app icon changed: the manifest
+short_name is now "3D Branch", so the home-screen label
+stays short and simple. The full app name remains "SBI
+Metaverse Branch" in the tab title, loading and start
+screens, in-app headers, VR label and share title — nothing
+else was renamed.
+
 ### 27 December 2026 (R133) — Install help hidden inside wrapped Android apps
 
 When this code is compiled into an installable app — PWA,

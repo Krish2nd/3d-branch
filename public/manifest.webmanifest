@@ -1,6 +1,6 @@
 {
   "name": "SBI Metaverse Branch",
-  "short_name": "SBI Metaverse",
+  "short_name": "3D Branch",
   "description": "Walk through an interactive 3D bank branch. Unofficial demo, not affiliated with State Bank of India.",
   "start_url": "./",
   "scope": "./",
