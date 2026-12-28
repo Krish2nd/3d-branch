@@ -38,6 +38,14 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R136) — Darkness around start card removed
+
+Following R135, the remaining darkening is gone too: the
+card's drop shadow and the start screen's dark gradient veil
+over the sunset photo are removed. The frosted card now sits
+directly on the full-brightness photo, defined by its
+border, gold glow and top highlight only.
+
 ### 27 December 2026 (R135) — Soft black banner behind start card removed
 
 The start card's wide drop shadow (54px blur) read as a soft
