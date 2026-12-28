@@ -38,6 +38,19 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R141) — Desktop controls resized and pulled inboard
+
+Since R138 the joystick and Wave/Run/Jump/Tap cluster show
+on desktop at phone sizes, hugging the corners. On desktop
+only (the non-compact layout, never on phone portrait or
+landscape): the stick grows 124px to 140px (knob 48px to
+54px), the four walk buttons grow 50px to 56px with the
+grid and the Tap-hidden slide offsets adjusted to match,
+and both controls move inboard from 18px to 30px at their
+side edges. The driving Horn/Brake pair, all phone sizes
+and positions, and every other desktop layout are
+unchanged.
+
 ### 27 December 2026 (R140) — Keyboard turning walks and curves like the map walk
 
 R139 turned on the spot: A/D rotated the visitor without

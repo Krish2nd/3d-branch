@@ -760,6 +760,32 @@ kbd {
   -webkit-backdrop-filter: blur(5px) saturate(1.3) brightness(1.05);
   backdrop-filter: blur(5px) saturate(1.3) brightness(1.05);
 }
+/* Desktop (non-compact) play controls: a little larger and held off the very
+   corners, so they read at desktop scale. Phones keep the thumb-sized set:
+   this block never applies at or below the compact breakpoint. */
+@media (min-width: 768px) and (min-height: 501px) {
+  .hud-stick {
+    left: calc(30px + var(--safe-l));
+    width: 140px;
+    height: 140px;
+  }
+  .hud-stick .hud-knob {
+    width: 54px;
+    height: 54px;
+  }
+  .hud-actions {
+    right: calc(30px + var(--safe-r));
+  }
+  /* The walking cluster only (its buttons sit inside the grid div); the
+     driving Horn/Brake pair keeps its sizes. */
+  .hud-actions > div {
+    grid-template-columns: 56px 56px;
+  }
+  .hud-actions > div button {
+    width: 56px;
+    height: 56px;
+  }
+}
 @media (prefers-reduced-transparency: reduce) {
   .hud-stick {
     background: radial-gradient(circle at 50% 38%, rgba(32, 54, 96, 0.9), rgba(8, 15, 30, 0.92));

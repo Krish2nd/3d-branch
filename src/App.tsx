@@ -4080,10 +4080,10 @@ export default function App() {
                       Wave+Run glide via transforms so all three buttons nestle
                       flush into the corner. */}
                   <div className="grid grid-cols-[50px_50px] items-end gap-3">
-                    <div className={`transition-transform duration-200 ${canInteract ? "" : "translate-x-[62px]"}`}>
+                    <div className={`transition-transform duration-200 ${canInteract ? "" : compact ? "translate-x-[62px]" : "translate-x-[68px]"}`}>
                       <TouchAction icon="wave" label="Wave" onPress={() => G.current?.wave()} />
                     </div>
-                    <div className={`transition-transform duration-200 ${canInteract ? "" : "translate-y-[62px]"}`}>
+                    <div className={`transition-transform duration-200 ${canInteract ? "" : compact ? "translate-y-[62px]" : "translate-y-[68px]"}`}>
                       <TouchAction
                         icon="run"
                         label="Run"
@@ -4096,7 +4096,7 @@ export default function App() {
                       />
                     </div>
                     <TouchAction icon="jump" label="Jump" onPress={() => G.current?.keys.add("Space")} onRelease={() => G.current?.keys.delete("Space")} />
-                    <div className={`flex justify-center transition-all duration-200 ${canInteract ? "h-[50px]" : "h-0"}`}>
+                    <div className={`flex justify-center transition-all duration-200 ${canInteract ? (compact ? "h-[50px]" : "h-[56px]") : "h-0"}`}>
                       <TouchAction
                         icon="tap"
                         label="Interact"
