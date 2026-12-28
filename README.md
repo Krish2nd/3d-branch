@@ -38,6 +38,19 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 29 December 2026 (R149) — Sharper CCTV recordings, real timestamps, beam fixed
+
+The four CCTV loops were re-recorded at higher resolution and bitrate (720p,
+crisper tiles), now with a **real timestamp burned into each recording**
+(Indian Standard Time, advancing frame by frame like genuine CCTV footage);
+the monitor header clock remains live device time. Measured redraw costs while
+fixing this: the CCTV repaint was the heavier of the two screens, so both were
+trimmed — Sentinel headlines now repaint at 1 Hz in live-feed mode (was 4 Hz)
+and the CCTV composite at ~6.7 Hz (was 8.3 Hz). Finally, the vault door's sliding
+track rod — which crossed the top of the monitor — is shortened and recessed to
+the wall face, passing behind the screens instead of blocking them.
+
+
 ### 28 December 2026 (R148) — CCTV feeds pre-recorded (performance)
 
 The CCTV monitor no longer re-renders the branch four ways to make its pictures.

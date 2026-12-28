@@ -291,7 +291,7 @@ export function buildWorld(events: BranchEvents): World {
         if ((ob as THREE.Mesh).isMesh) reg.push(ob);
       });
       root.add(pvg);
-      b.box(m.steelDark, 4.6, 0.12, 0.2, o.at + 0.9, o.y + o.h + 0.12, o.fixed + 0.235, { group: "GF" });
+      b.box(m.steelDark, 3.6, 0.12, 0.2, o.at + 0.75, o.y + o.h + 0.12, o.fixed + 0.02, { group: "GF" });
       apply = (t) => {
         pvg.position.x = cx + t * 1.78;
       };
@@ -1084,13 +1084,6 @@ export function buildWorld(events: BranchEvents): World {
       ctx.fillStyle = "#eaf2ff";
       ctx.font = "700 14px Arial";
       ctx.fillText(d.label, dx + 8, dy + 17);
-      // timestamp, bottom-right
-      ctx.font = "600 13px ui-monospace, Menlo, monospace";
-      const tw = ctx.measureText(stamp).width + 12;
-      ctx.fillStyle = "rgba(0,0,0,0.55)";
-      ctx.fillRect(dx + tileW - tw, dy + tileH - 22, tw, 22);
-      ctx.fillStyle = "#cfe8ff";
-      ctx.fillText(stamp, dx + tileW - tw + 6, dy + tileH - 7);
     });
   }
   composeCctv();
@@ -1703,14 +1696,14 @@ export function buildWorld(events: BranchEvents): World {
       return c;
     });
     sentinelTimer += dt;
-    if (sentinelTimer > 0.25) {
+    if (sentinelTimer > (getSentinelFeed() ? 1.0 : 0.25)) {
       sentinelTimer = 0;
       drawSentinelScreen(sentinelBoard.ctx, sentinelBoard.canvas.width, sentinelBoard.canvas.height, sentinelSnapshot(), getSentinelFeed());
       sentinelBoard.tex.needsUpdate = true;
     }
     // CCTV monitor: repaint from the four loops ~8x/s (decode does the work).
     cctvTimer += dt;
-    if (cctvTimer > 0.12) {
+    if (cctvTimer > 0.15) {
       cctvTimer = 0;
       cctvPlayRetry += 1;
       if (cctvPlayRetry > 16) {
