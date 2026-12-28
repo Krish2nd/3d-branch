@@ -38,6 +38,17 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 28 December 2026 (R145) — Sentinel moved beside the locker room
+
+Per feedback, the SBI Sentinel screen moves from high over the entrance doors to the
+back wall **beside the LOCKERS / VAULT door**, at the same height as the NOW SERVING
+board — in the secure corner it monitors, and easy to read from the hall. The
+entrance EXIT sign is restored to its original stem-hung position. The branch
+information ticker that used the slot beside the vault door moves into the free wall
+gap right of the NOW SERVING board (smaller, same content). Tap/console behaviour
+and Eva's directions are unchanged apart from the new location.
+
+
 ### 28 December 2026 (R144) — SBI Sentinel security screen
 
 A new live **SBI Sentinel** TV is mounted high on the entrance transom above the doors,

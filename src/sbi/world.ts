@@ -999,11 +999,11 @@ export function buildWorld(events: BranchEvents): World {
 
   const lobbyBoard = makeTickerCanvas(1024, 512);
   const tvBoard = makeTickerCanvas(1024, 480);
-  flushSign(3.4, 1.5, new THREE.MeshBasicMaterial({ map: lobbyBoard.tex }), -3.3, 2.05, -8.5, 0, 1, "GF", m.plasticDark);
+  flushSign(1.7, 0.85, new THREE.MeshBasicMaterial({ map: lobbyBoard.tex }), 5.9, 2.05, -8.5, 0, 1, "GF", m.plasticDark);
   flushSign(3.2, 1.45, new THREE.MeshBasicMaterial({ map: tvBoard.tex }), 3.4, 2.05, -8.5, 0, 1, "GF", m.plasticDark);
-  // SBI Sentinel: the live security-operations TV above the entrance doors.
+  // SBI Sentinel: the live security-operations TV beside the locker-room door.
   const sentinelBoard = makeTickerCanvas(1024, 576);
-  flushSign(2.8, 1.58, new THREE.MeshBasicMaterial({ map: sentinelBoard.tex }), 0, 3.95, 11.9, 0, -1, "GF", m.plasticDark);
+  flushSign(2.8, 1.58, new THREE.MeshBasicMaterial({ map: sentinelBoard.tex }), -3.3, 2.05, -8.5, 0, 1, "GF", m.plasticDark);
   drawSentinel(sentinelBoard.ctx, 1024, 576, { serving: 11, cast: [], vaultOpen: false, staffOpen: false, t: Date.now() });
   sentinelBoard.tex.needsUpdate = true;
 
@@ -1059,7 +1059,7 @@ export function buildWorld(events: BranchEvents): World {
   exitSign(env, -16.5, 2.75, 10.6, SOUTH, 4.85, "GF");
   exitSign(env, -19.25, 2.75, -5.7, EAST, 4.85, "GF");
   exitSign(env, 19.2, 2.75, -11.2, WEST, 4.85, "GF");
-  exitSign(env, 0, 3.02, 11.84, SOUTH, undefined, "GF");
+  exitSign(env, 0, 3.3, 11.86, SOUTH, 4.85, "GF");
   for (const [cx, cz, fy, grp] of [
     [-6, 5.5, 4.85, "GF"], [6, 5.5, 4.85, "GF"], [-12, -2, 4.85, "GF"], [14, -6, 4.85, "GF"], [0, 10.5, 4.85, "GF"],
     [-10, -6, 9.0, "FF"], [10, -6, 9.0, "FF"], [-8, 8.5, 9.0, "FF"], [10, 9, 9.0, "FF"],
@@ -1300,9 +1300,9 @@ export function buildWorld(events: BranchEvents): World {
   hs("ramp", "Access Ramp", [-0.9, GY, 20.4], [0, 0.3, 16.5], "Wheelchair Accessible Ramp", "1:12 gradient step-free ramp with twin stainless handrails and tactile paving for smooth wheelchair and senior-citizen access.");
   hs("parking", "Parking", [-23.4, GY, 0], [-29, GY, 0], "Customer Parking Area", "Marked parking bays with wheel stops and pedestrian walkways to the entrance. Vehicles move on the ring roads with signal-controlled crossings.");
   hs("atm_ext", "24×7 ATM Street Entry", [16.0, GY, 14.5], [16, 1.5, 12], "24×7 ATM Street Entrance", "Direct street-level automatic glass entrance into the self-banking suite — available 24×7 even after branch hours.");
-  const sentinelH = hs("sentinel", "SBI Sentinel", [0, 0, 9.9], [0, 3.95, 11.9], "SBI Sentinel — Security Monitoring", "Live security operations screen above the entrance: camera tiles for the lobby, banking hall, counters and first floor, with vault and staff-door sensor status. Tap the screen to open the Sentinel console.", "sentinel");
+  const sentinelH = hs("sentinel", "SBI Sentinel", [-3.3, 0, -6.7], [-3.3, 2.0, -8.5], "SBI Sentinel — Security Monitoring", "Live security operations screen on the back wall beside the locker room: camera tiles for the lobby, banking hall, counters and first floor, with vault and staff-door sensor status. Tap the screen to open the Sentinel console.", "sentinel");
   const sentinelProxy = new THREE.Mesh(new THREE.BoxGeometry(2.9, 1.7, 0.5), new THREE.MeshBasicMaterial({ visible: false }));
-  sentinelProxy.position.set(0, 3.95, 11.82);
+  sentinelProxy.position.set(-3.3, 2.05, -8.42);
   sentinelProxy.userData.hotspot = sentinelH;
   root.add(sentinelProxy);
   interactables.push(sentinelProxy);
