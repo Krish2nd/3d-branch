@@ -38,6 +38,20 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 27 December 2026 (R142) — Brace-screen shade removed; start card lightened
+
+The "Brace yourself" screen still carried the same kind of
+full-screen dark veil removed from the start screen in
+R136: a radial + linear gradient over its sunset photo
+(darkening it up to 78%). That veil is gone — the photo
+shows at full brightness behind the title, whose own
+drop-shadow and the feature pills' dark backgrounds keep
+everything readable. The start card is also lightened:
+its navy gradient drops from 0.88/0.93 alpha to 0.62/0.72
+with slightly brighter tones, so the sunset glows through
+the frosted glass while the gold border, glow and text
+hold their contrast.
+
 ### 27 December 2026 (R141) — Desktop controls resized and pulled inboard
 
 Since R138 the joystick and Wave/Run/Jump/Tap cluster show
