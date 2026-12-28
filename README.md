@@ -38,6 +38,17 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 28 December 2026 (R148) — CCTV feeds pre-recorded (performance)
+
+The CCTV monitor no longer re-renders the branch four ways to make its pictures.
+Each bullet camera's viewpoint was **pre-recorded as an 8-second loop** (people
+walking the lobby, hall, vault corridor and first floor) and the monitor now just
+plays the four clips — video decode instead of extra scene renders and readbacks,
+so the frame budget the visitor actually uses is untouched. The physical bullet
+cameras, tile labels, timestamps and REC indicator are unchanged; the small
+NOW SERVING ticker and SBI Sentinel headlines screen are also untouched.
+
+
 ### 28 December 2026 (R147) — Real CCTV camera feed beside the locker room
 
 The duplicated NOW SERVING boards right of the locker-room door are resolved: the

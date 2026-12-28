@@ -2482,7 +2482,6 @@ export default function App() {
         drive.spots(carSpots);
         for (const v of assets.vehicles) if (v !== drive.car) carSpots.push({ x: v.root.position.x, y: v.root.position.y + v.lift, z: v.root.position.z, r: v.side });
         world.update(dt, t, triggers, carSpots);
-        world.updateCameras(renderer, scene, dt);
         const around = player.space.people;
         around.length = 0;
         around.push(guide.pos);

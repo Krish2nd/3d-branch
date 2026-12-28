@@ -109,8 +109,6 @@ export interface World {
   issueToken: () => number;
   /** Live snapshot for the SBI Sentinel feed/console. */
   sentinelState: () => SentinelState;
-  /** Cycles the CCTV monitor's real cameras, one render per call window. */
-  updateCameras: (renderer: THREE.WebGLRenderer, scene: THREE.Scene, dt: number) => void;
   /** A token for another customer. */
   takeTicket: () => number;
   restore: (s: { serving: number; token: number | null; access: string[] }) => void;
@@ -1009,33 +1007,27 @@ export function buildWorld(events: BranchEvents): World {
   flushSign(2.8, 1.58, new THREE.MeshBasicMaterial({ map: sentinelBoard.tex }), -3.3, 2.05, -8.5, 0, 1, "GF", m.plasticDark);
   drawSentinel(sentinelBoard.ctx, 1024, 576, { serving: 11, cast: [], vaultOpen: false, staffOpen: false, t: Date.now() });
   sentinelBoard.tex.needsUpdate = true;
-  // CCTV monitor: four real cameras at the ceiling bullet positions render
-  // the live scene into the board right of the locker-room door. One camera
-  // is re-rendered per cycle (round-robin), so the cost stays tiny.
-  const cctvDefs: { label: string; pos: [number, number, number]; tgt: [number, number, number] }[] = [
-    { label: "CAM 01 · ENTRANCE LOBBY", pos: [6, 4.63, 5.5], tgt: [-1, 0.7, 11.2] },
-    { label: "CAM 02 · BANKING HALL", pos: [-12, 4.63, -2], tgt: [11, 0.4, 2.5] },
-    { label: "CAM 03 · VAULT CORRIDOR", pos: [14, 4.63, -6], tgt: [-2, 1.1, -8.6] },
-    { label: "CAM 04 · FIRST FLOOR", pos: [-8, 8.78, 8.5], tgt: [12, 5.2, -5] },
+  // CCTV monitor: four pre-recorded camera loops (recorded from the bullet
+  // cameras' viewpoints) play on the board right of the locker-room door.
+  // Video decode is far cheaper than re-rendering the scene four ways.
+  const cctvDefs: { label: string; src: string }[] = [
+    { label: "CAM 01 · ENTRANCE LOBBY", src: "cctv/cam1.mp4" },
+    { label: "CAM 02 · BANKING HALL", src: "cctv/cam2.mp4" },
+    { label: "CAM 03 · VAULT CORRIDOR", src: "cctv/cam3.mp4" },
+    { label: "CAM 04 · FIRST FLOOR", src: "cctv/cam4.mp4" },
   ];
-  const cctvCams = cctvDefs.map((d) => {
-    const cam = new THREE.PerspectiveCamera(62, 16 / 9, 0.1, 140);
-    // sit just ahead of the bullet housing's lens, not inside it
-    const from = new THREE.Vector3(d.pos[0], d.pos[1], d.pos[2]);
-    const to = new THREE.Vector3(d.tgt[0], d.tgt[1], d.tgt[2]);
-    cam.position.copy(from).addScaledVector(to.sub(from).normalize(), 0.3);
-    cam.lookAt(d.tgt[0], d.tgt[1], d.tgt[2]);
-    return cam;
+  const cctvVideos = cctvDefs.map((d) => {
+    const v = document.createElement("video");
+    v.src = new URL("./" + d.src, document.baseURI).href;
+    v.muted = true;
+    v.loop = true;
+    v.playsInline = true;
+    v.preload = "auto";
+    void v.play().catch(() => undefined);
+    return v;
   });
-  const cctvRTs = cctvDefs.map(() => new THREE.WebGLRenderTarget(320, 180));
-  const cctvTiles = cctvDefs.map(() => {
-    const c = document.createElement("canvas");
-    c.width = 320;
-    c.height = 180;
-    return c;
-  });
-  const cctvPixels = new Uint8Array(320 * 180 * 4);
   const pad2c = (n: number): string => String(n).padStart(2, "0");
+  let cctvPlayRetry = 0;
   function composeCctv(): void {
     const ctx = tvBoard.ctx;
     const W = tvBoard.canvas.width;
@@ -1076,10 +1068,13 @@ export function buildWorld(events: BranchEvents): World {
       const dy = 46 + Math.floor(i / 2) * (tileH + gap);
       ctx.fillStyle = "#0a0f16";
       ctx.fillRect(dx, dy, tileW, tileH);
-      // cover-crop the 16:9 feed into the tile
-      const sw = 320;
-      const sh = 320 * (tileH / tileW);
-      ctx.drawImage(cctvTiles[i], 0, (180 - sh) / 2, sw, sh, dx, dy, tileW, tileH);
+      const v = cctvVideos[i];
+      if (v.readyState >= 2 && v.videoWidth > 0) {
+        // cover-crop the 16:9 loop into the tile
+        const sw = v.videoWidth;
+        const sh = (v.videoWidth * tileH) / tileW;
+        ctx.drawImage(v, 0, (v.videoHeight - sh) / 2, sw, sh, dx, dy, tileW, tileH);
+      }
       ctx.strokeStyle = "rgba(255,255,255,0.22)";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(dx, dy, tileW, tileH);
@@ -1100,32 +1095,7 @@ export function buildWorld(events: BranchEvents): World {
   }
   composeCctv();
   tvBoard.tex.needsUpdate = true;
-  let cctvTimer = 1;
-  let cctvIdx = 0;
-  let cctvClock = 0;
-  function updateCameras(renderer: THREE.WebGLRenderer, scene: THREE.Scene, dt: number): void {
-    cctvTimer += dt;
-    cctvClock += dt;
-    if (cctvTimer < 0.12) return;
-    cctvTimer = 0;
-    const i = cctvIdx;
-    cctvIdx = (cctvIdx + 1) % cctvCams.length;
-    const d = cctvDefs[i];
-    const sway = Math.sin(cctvClock * 0.11 + i * 1.7) * 0.5;
-    cctvCams[i].lookAt(d.tgt[0] + sway, d.tgt[1], d.tgt[2]);
-    renderer.setRenderTarget(cctvRTs[i]);
-    renderer.render(scene, cctvCams[i]);
-    renderer.readRenderTargetPixels(cctvRTs[i], 0, 0, 320, 180, cctvPixels);
-    renderer.setRenderTarget(null);
-    const tctx = cctvTiles[i].getContext("2d")!;
-    const img = tctx.createImageData(320, 180);
-    const rowB = 320 * 4;
-    for (let y = 0; y < 180; y++) img.data.set(cctvPixels.subarray((179 - y) * rowB, (180 - y) * rowB), y * rowB);
-    tctx.putImageData(img, 0, 0);
-    composeCctv();
-    tvBoard.tex.needsUpdate = true;
-  }
-
+  let cctvTimer = 0;
 
   // Service pods
   const podDefs: [number, number, string, string][] = [
@@ -1738,6 +1708,18 @@ export function buildWorld(events: BranchEvents): World {
       drawSentinelScreen(sentinelBoard.ctx, sentinelBoard.canvas.width, sentinelBoard.canvas.height, sentinelSnapshot(), getSentinelFeed());
       sentinelBoard.tex.needsUpdate = true;
     }
+    // CCTV monitor: repaint from the four loops ~8x/s (decode does the work).
+    cctvTimer += dt;
+    if (cctvTimer > 0.12) {
+      cctvTimer = 0;
+      cctvPlayRetry += 1;
+      if (cctvPlayRetry > 16) {
+        cctvPlayRetry = 0;
+        for (const v of cctvVideos) if (v.paused && v.readyState >= 2) void v.play().catch(() => undefined);
+      }
+      composeCctv();
+      tvBoard.tex.needsUpdate = true;
+    }
   }
 
   return {
@@ -1776,7 +1758,6 @@ export function buildWorld(events: BranchEvents): World {
     setInteriorLightsFull,
     issueToken,
     sentinelState: sentinelSnapshot,
-    updateCameras,
     takeTicket,
     restore,
     get access() {
