@@ -38,6 +38,19 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 28 December 2026 (R144) — SBI Sentinel security screen
+
+A new live **SBI Sentinel** TV is mounted high on the entrance transom above the doors,
+in the lobby security corner beside the guard's arch and the ceiling CCTV. The screen
+shows a working security feed: four schematic camera tiles (entrance lobby, banking
+hall, counters & vault corridor, first floor) with live markers for you (cyan ring),
+Eva (white diamond) and everyone else in the branch, refreshed four times a second
+from real positions. A status row tracks the branch live — fire panel, vault
+locked/open, staff areas secured/open, NOW SERVING token — with a scrolling security
+ticker and clock. Tapping the screen opens the **Sentinel console** with the same feed
+larger and a plain-language summary; Eva knows about it too ("show me Sentinel"). The
+EXIT sign now hangs stemless beneath the screen over the door header.
+
 ### 27 December 2026 (R143) — Start-card readability restored without the dark wash
 
 R142's lightening went too far: over the bright photo the

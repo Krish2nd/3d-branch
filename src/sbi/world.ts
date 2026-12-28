@@ -3,6 +3,7 @@ import { HelpScreen } from "./helpscreen";
 import * as THREE from "three";
 import { GeometryBatcher, subtractRects, type Rect } from "./geometry";
 import { buildMaterials, drawSbiLogo, makeCanvas, toTex, type MaterialLib } from "./materials";
+import { drawSentinel, type SentinelCast, type SentinelState } from "./sentinel";
 import { SpatialHash, overlapsAt } from "./physics";
 import { buildFacade, type Facade } from "./facade";
 import { buildCity, GY, type CitySystem } from "./city";
@@ -105,6 +106,8 @@ export interface World {
   isDay: () => boolean;
   setInteriorLightsFull: (full: boolean) => void;
   issueToken: () => number;
+  /** Live snapshot for the SBI Sentinel feed/console. */
+  sentinelState: () => SentinelState;
   /** A token for another customer. */
   takeTicket: () => number;
   restore: (s: { serving: number; token: number | null; access: string[] }) => void;
@@ -998,6 +1001,11 @@ export function buildWorld(events: BranchEvents): World {
   const tvBoard = makeTickerCanvas(1024, 480);
   flushSign(3.4, 1.5, new THREE.MeshBasicMaterial({ map: lobbyBoard.tex }), -3.3, 2.05, -8.5, 0, 1, "GF", m.plasticDark);
   flushSign(3.2, 1.45, new THREE.MeshBasicMaterial({ map: tvBoard.tex }), 3.4, 2.05, -8.5, 0, 1, "GF", m.plasticDark);
+  // SBI Sentinel: the live security-operations TV above the entrance doors.
+  const sentinelBoard = makeTickerCanvas(1024, 576);
+  flushSign(2.8, 1.58, new THREE.MeshBasicMaterial({ map: sentinelBoard.tex }), 0, 3.95, 11.9, 0, -1, "GF", m.plasticDark);
+  drawSentinel(sentinelBoard.ctx, 1024, 576, { serving: 11, cast: [], vaultOpen: false, staffOpen: false, t: Date.now() });
+  sentinelBoard.tex.needsUpdate = true;
 
   // Service pods
   const podDefs: [number, number, string, string][] = [
@@ -1051,7 +1059,7 @@ export function buildWorld(events: BranchEvents): World {
   exitSign(env, -16.5, 2.75, 10.6, SOUTH, 4.85, "GF");
   exitSign(env, -19.25, 2.75, -5.7, EAST, 4.85, "GF");
   exitSign(env, 19.2, 2.75, -11.2, WEST, 4.85, "GF");
-  exitSign(env, 0, 3.3, 11.86, SOUTH, 4.85, "GF");
+  exitSign(env, 0, 3.02, 11.84, SOUTH, undefined, "GF");
   for (const [cx, cz, fy, grp] of [
     [-6, 5.5, 4.85, "GF"], [6, 5.5, 4.85, "GF"], [-12, -2, 4.85, "GF"], [14, -6, 4.85, "GF"], [0, 10.5, 4.85, "GF"],
     [-10, -6, 9.0, "FF"], [10, -6, 9.0, "FF"], [-8, 8.5, 9.0, "FF"], [10, 9, 9.0, "FF"],
@@ -1292,6 +1300,12 @@ export function buildWorld(events: BranchEvents): World {
   hs("ramp", "Access Ramp", [-0.9, GY, 20.4], [0, 0.3, 16.5], "Wheelchair Accessible Ramp", "1:12 gradient step-free ramp with twin stainless handrails and tactile paving for smooth wheelchair and senior-citizen access.");
   hs("parking", "Parking", [-23.4, GY, 0], [-29, GY, 0], "Customer Parking Area", "Marked parking bays with wheel stops and pedestrian walkways to the entrance. Vehicles move on the ring roads with signal-controlled crossings.");
   hs("atm_ext", "24×7 ATM Street Entry", [16.0, GY, 14.5], [16, 1.5, 12], "24×7 ATM Street Entrance", "Direct street-level automatic glass entrance into the self-banking suite — available 24×7 even after branch hours.");
+  const sentinelH = hs("sentinel", "SBI Sentinel", [0, 0, 9.9], [0, 3.95, 11.9], "SBI Sentinel — Security Monitoring", "Live security operations screen above the entrance: camera tiles for the lobby, banking hall, counters and first floor, with vault and staff-door sensor status. Tap the screen to open the Sentinel console.", "sentinel");
+  const sentinelProxy = new THREE.Mesh(new THREE.BoxGeometry(2.9, 1.7, 0.5), new THREE.MeshBasicMaterial({ visible: false }));
+  sentinelProxy.position.set(0, 3.95, 11.82);
+  sentinelProxy.userData.hotspot = sentinelH;
+  root.add(sentinelProxy);
+  interactables.push(sentinelProxy);
   hs("lobby", "Lobby", [0, 0, 9.8], [0, 1.5, 7.4], "Entrance Lobby & Security", "Automatic glass doors open into a double-height atrium lobby with metal-detector security screening and CCTV cameras.");
   hs("reception", "Reception", [-5.2, 0, 7.6], [-7.2, 1.3, 9.2], "Reception & 'May I Help You'", "Staff assist with directions, forms, passbook guidance and general enquiries.");
   hs("guide_desk", "Guide Desk", [8.8, 0, 8.2], [8.8, 1.1, 9.55], "Eva — Your Guide", "Eva sits at her own desk just inside the entrance. Open the chat or ask anything and she will come to you; she can walk you to any place in the branch.", "info");
@@ -1471,6 +1485,18 @@ export function buildWorld(events: BranchEvents): World {
   let boardTimer = 0;
   let tickerOffset = 0;
   const boards = [lobbyBoard, tvBoard];
+  const castPool: SentinelCast[] = [];
+  let castPts: SentinelCast[] = [];
+  let sentinelTimer = 0;
+  function sentinelSnapshot(): SentinelState {
+    return {
+      serving,
+      cast: castPts,
+      vaultOpen: doors.some((d) => d.requiredAccess === "vault" && d.open > 0.5),
+      staffOpen: doors.some((d) => d.requiredAccess === "staff" && d.open > 0.5),
+      t: Date.now(),
+    };
+  }
   const tickerLines = [
     "FD rates up to 7.25% p.a. for senior citizens",
     "Home loans from 8.35% — quick sanction",
@@ -1566,6 +1592,21 @@ export function buildWorld(events: BranchEvents): World {
       boardTimer = 0;
       for (const bd of boards) drawTicker(bd, tickerLines, tickerOffset, "T-" + String(serving).padStart(3, "0"));
     }
+    // Sentinel TV: copy cast positions every frame, redraw the feed at 4 Hz.
+    castPts = triggers.map((p, i) => {
+      const c = (castPool[i] ??= { x: 0, y: 0, z: 0, kind: "person" as SentinelCast["kind"] });
+      c.x = p.x;
+      c.y = p.y;
+      c.z = p.z;
+      c.kind = i === 0 ? "you" : i === 1 ? "eva" : "person";
+      return c;
+    });
+    sentinelTimer += dt;
+    if (sentinelTimer > 0.25) {
+      sentinelTimer = 0;
+      drawSentinel(sentinelBoard.ctx, sentinelBoard.canvas.width, sentinelBoard.canvas.height, sentinelSnapshot());
+      sentinelBoard.tex.needsUpdate = true;
+    }
   }
 
   return {
@@ -1603,6 +1644,7 @@ export function buildWorld(events: BranchEvents): World {
     isDay: () => day,
     setInteriorLightsFull,
     issueToken,
+    sentinelState: sentinelSnapshot,
     takeTicket,
     restore,
     get access() {

@@ -50,6 +50,7 @@ import { slipStore } from "./bank/slip";
 import { jobAt, STAFF, type Job } from "./bank/staff";
 import TalkPanel from "./bank/talk";
 import { AutoWalk } from "./sbi/autowalk";
+import { drawSentinel, type SentinelState } from "./sbi/sentinel";
 import { Chairs } from "./sbi/chairs";
 import { Held, SIPS, type HeldKind } from "./sbi/held";
 import { CAST } from "./sbi/look";
@@ -301,6 +302,9 @@ export default function App() {
   const chatThread = pickActive(chat);
   const messages = chatThread.messages;
   const [panel, setPanel] = useState<Hotspot | null>(null);
+  const [sentinelOpen, setSentinelOpen] = useState(false);
+  const [sentinelSnap, setSentinelSnap] = useState<SentinelState | null>(null);
+  const sentinelCanvasRef = useRef<HTMLCanvasElement>(null);
   const [myToken, setMyToken] = useState<number | null>(null);
   const [serving, setServing] = useState(11);
   /** The notice about the token: once for each token, and gone for good once it is closed. */
@@ -1331,6 +1335,13 @@ export default function App() {
           if (dockedRef.current && !vrActive()) continue; // only the glass responds while standing at it
           if (h) {
             audio.click();
+            if (h.action === "sentinel") {
+              setPanel(null);
+              setSentinelOpen(true);
+              if (vrActive()) G.current?.guide.say("SBI Sentinel — live security monitoring. The console is open.");
+              return true;
+            }
+            setSentinelOpen(false);
             setPanel(h);
             if (h.action === "token") world.issueToken();
             else if (h.action === "atm" && !vrActive()) actionsRef.current.atm();
@@ -3651,12 +3662,27 @@ export default function App() {
     if (panelRecentlyClosed()) return;
     openOnly(menuOpen ? null : "menu");
   };
-  const sheetOpen = compact && (menuOpen || chatOpen || liftOpen || assetsOpen || helpOpen || !!panel || !!desk || !!extra);
+  const sheetOpen = compact && (menuOpen || chatOpen || liftOpen || assetsOpen || helpOpen || !!panel || !!desk || !!extra || sentinelOpen);
   // A side sheet in landscape leaves the joystick thumb free. The pad and
   // action buttons show on desktop too (mouse-draggable / clickable), so a
   // first-time visitor never has to guess the keyboard shortcuts.
   const showSticks = !docked && (!sheetOpen || landscape);
   const sticksVisible = showSticks && (mode === "fp" || mode === "tp" || (mode === "orbit" && driving));
+  // Sentinel console: repaint the live feed while it is open.
+  useEffect(() => {
+    if (!sentinelOpen) return;
+    const draw = () => {
+      const snap = G.current?.world.sentinelState();
+      if (!snap) return;
+      const cv = sentinelCanvasRef.current;
+      const ctx = cv?.getContext("2d");
+      if (cv && ctx) drawSentinel(ctx, cv.width, cv.height, snap);
+      setSentinelSnap(snap);
+    };
+    draw();
+    const iv = window.setInterval(draw, 250);
+    return () => window.clearInterval(iv);
+  }, [sentinelOpen]);
   // Hiding the sticks (a sheet opened on a portrait phone) unmounts the pad mid-hold: a resting
   // thumb would otherwise leave the lever — or a jump/brake key — stuck on, and every map walk
   // would be cancelled the instant it started because the visitor's "hand" never let go.
@@ -4244,6 +4270,31 @@ export default function App() {
                 setInvited(null);
               }}
             />
+          )}
+
+          {/* SBI Sentinel console */}
+          {sentinelOpen && (
+            <div className="hud-panel at-corner absolute z-30">
+              <div className="mb-2 flex items-start justify-between gap-2">
+                <h3 className="panel-title pt-1.5">SBI Sentinel</h3>
+                <CloseButton onClick={() => setSentinelOpen(false)} label="Close Sentinel console" />
+              </div>
+              <canvas ref={sentinelCanvasRef} width={800} height={450} className="w-full rounded-xl border border-white/10 bg-[#04070d]" aria-label="Live Sentinel security feed" />
+              <div className="mt-3 grid gap-1.5 text-sm text-ink-2">
+                {sentinelSnap ? (
+                  <>
+                    <p>
+                      <span className="font-semibold text-ink">Vault:</span> {sentinelSnap.vaultOpen ? "OPEN" : "Locked"} ·{" "}
+                      <span className="font-semibold text-ink">Staff areas:</span> {sentinelSnap.staffOpen ? "Open" : "Secured"} ·{" "}
+                      <span className="font-semibold text-ink">Now serving:</span> T-{String(sentinelSnap.serving).padStart(3, "0")}
+                    </p>
+                    <p>Four cameras watch the entrance lobby, banking hall, counters and vault corridor, and the first floor. The cyan marker is you; the white diamond is Eva.</p>
+                  </>
+                ) : (
+                  <p>Connecting to Sentinel…</p>
+                )}
+              </div>
+            </div>
           )}
 
           {/* Hotspot detail card */}

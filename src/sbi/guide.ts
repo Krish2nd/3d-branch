@@ -928,6 +928,10 @@ export class Guide {
       text = "The insurance and investment desk is in the hall. They explain life and health cover and monthly plans. Remember that funds can lose value, so take your time.";
       hotspotId = "insur";
       topic = "Insurance & investments";
+    } else if (has("sentinel", "security screen", "security tv", "monitoring screen")) {
+      text = "That is SBI Sentinel, the security screen above the entrance doors. It shows live camera tiles of the lobby, the banking hall, the counters and vault corridor, and the first floor, with the vault and staff-door sensors. Tap the screen to open the Sentinel console.";
+      hotspotId = "sentinel";
+      topic = "SBI Sentinel";
     } else if (has("security", "cctv", "camera", "safe")) {
       text = "There is a security arch at the door, a guard, cameras on both floors and a strong room. But your best protection is your own. Never tell anyone your PIN or OTP, not even bank staff.";
       hotspotId = "lobby";

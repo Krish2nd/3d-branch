@@ -51,7 +51,7 @@ export interface Hotspot {
   stand: THREE.Vector3;
   look: THREE.Vector3;
   floorY: number;
-  action?: "token" | "atm" | "cdm" | "kiosk" | "info" | "lift" | "screen";
+  action?: "token" | "atm" | "cdm" | "kiosk" | "info" | "lift" | "screen" | "sentinel";
   area?: string;
 }
 
