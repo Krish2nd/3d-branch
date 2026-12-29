@@ -2193,6 +2193,13 @@ export default function App() {
       let lastTourKey = "";
       const headPos = new THREE.Vector3();
       const desPos = new THREE.Vector3();
+      // Third person on foot: the camera's own eased height and boom length,
+      // so stairs glide instead of copying every 15 cm step. The look
+      // target below uses the same eased height — with the raw body height
+      // the pitch would still jump on every tread even if the position
+      // were smooth.
+      let camY = 0;
+      let boom = 0;
       // Facing the help screen from a distance that fits it to the current window
       const dockAt = new THREE.Vector3();
       dockScreen = () => {
@@ -2733,7 +2740,10 @@ export default function App() {
           const fx = -Math.sin(player.yaw),
             fz = -Math.cos(player.yaw);
           const car = drive.car;
-          headPos.set(p.x, p.y + (car ? 1.9 : player.seat ? 1.42 : 1.55), p.z);
+          const prevCamY = camY;
+          camY = car || Math.abs(p.y - camY) > 0.8 ? p.y : camY + (p.y - camY) * (1 - Math.exp(-dt * 7));
+          if (car || Math.abs(p.y - prevCamY) > 0.8) boom = 0;
+          headPos.set(p.x, camY + (car ? 1.9 : player.seat ? 1.42 : 1.55), p.z);
           const mirror = mirrorRef.current;
           const back = tpDistRef.current * (car ? 1.15 + car.half * 0.2 : 1);
           if (mirror === null) desPos.set(headPos.x - fx * back, headPos.y + (car ? 0.75 : 1.05) - player.pitch * 3.0, headPos.z - fz * back);
@@ -2741,23 +2751,39 @@ export default function App() {
             const d = camera.aspect < 0.8 ? 4.6 : 2.7;
             desPos.set(headPos.x - Math.sin(mirror) * d, headPos.y - 0.15, headPos.z - Math.cos(mirror) * d);
           }
-          desPos.y = Math.max(desPos.y, p.y + 0.45);
+          desPos.y = Math.max(desPos.y, camY + 0.45);
           if (car) car.body.enabled = false;
           const tHit = raycastColliders(world.spatial, headPos, desPos, 0.24);
-          desPos.lerpVectors(headPos, desPos, Math.max(0.1, tHit));
+          // Pull in quickly past an obstacle, ease back out slowly: stair
+          // edges used to pump the camera in and out on every step.
+          let along = Math.max(0.1, tHit);
+          if (!car && mirror === null) {
+            const reach = headPos.distanceTo(desPos);
+            if (reach > 0) {
+              const want = along * reach;
+              boom = boom > 0 ? boom + (want - boom) * (1 - Math.exp(-dt * (want < boom ? 9 : 2.5))) : want;
+              along = Math.max(0.1, Math.min(1, boom / reach));
+            }
+          }
+          desPos.lerpVectors(headPos, desPos, along);
           // Frame-rate independent damping: the old linear factor jumped
           // with every hitch in frame time, part of the driving tremble.
           camera.position.lerp(desPos, 1 - Math.exp(-dt * 11));
           // Ensure never inside geometry after smoothing — worth the second
           // raycast only when the first one already pulled the camera in.
+          // Ease to the clamped point instead of snapping to it: a hard set
+          // here pumped the camera in and out on every stair edge.
           if (tHit < 1) {
             const tHit2 = raycastColliders(world.spatial, headPos, camera.position, 0.2);
-            if (tHit2 < 1) camera.position.lerpVectors(headPos, camera.position, Math.max(0.08, tHit2));
+            if (tHit2 < 1) {
+              camPosTmp.lerpVectors(headPos, camera.position, Math.max(0.08, tHit2));
+              camera.position.lerp(camPosTmp, 1 - Math.exp(-dt * 18));
+            }
           }
           if (car) car.body.enabled = true;
           if (car && mirror === null) camLookTmp.set(p.x + fx * 3, p.y + 1.15 + player.pitch * 2, p.z + fz * 3);
-          else if (mirror === null) camLookTmp.set(p.x + fx * 0.8, p.y + (player.seat ? 1.05 : 1.4) + player.pitch * 1.5, p.z + fz * 0.8);
-          else camLookTmp.set(p.x, p.y + (player.seat ? 0.85 : 0.98), p.z);
+          else if (mirror === null) camLookTmp.set(p.x + fx * 0.8, camY + (player.seat ? 1.05 : 1.4) + player.pitch * 1.5, p.z + fz * 0.8);
+          else camLookTmp.set(p.x, (car ? p.y : camY) + (player.seat ? 0.85 : 0.98), p.z);
           camera.lookAt(camLookTmp);
           targetQuat.copy(camera.quaternion);
         } else if (curMode === "cinematic") {

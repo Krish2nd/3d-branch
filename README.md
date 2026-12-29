@@ -37,6 +37,8 @@ code stays the source of truth until the brief says otherwise.
 ## What's new
 
 Every update is written here, newest first.
+### 29 December 2026 (R162) — Staircase camera shake smoothed out
+Climbing or descending the stairs made the whole scene tremble. The visitor's body climbs cleanly; the shake was the third-person camera copying every 15 cm tread as an instant jump — in its height, in its boom length as stair edges pumped it in and out, and in its pitch, because the look target still used the raw stepped body height. The camera now eases its own height over the steps (resetting instantly only on teleports, lifts and cars), eases its boom out slowly after pulling in fast past an obstacle, looks at the same eased height, and eases into its wall-clamp point instead of snapping to it. In simulation over both flights, both ways, the worst vertical jolt falls from about 3.5 cm to 0.7 cm and the pitch jolt from about 2.5 degrees to 0.3 degrees. Cars and POV view are unchanged.
 ### 29 December 2026 (R161) — Sound, Announcements and Eva Assist gathered into one bar, off by default
 The three switches that used to sit as separate full-width rows near the bottom of the menu (Sound and voice, Announcements, Eva walks with me) now live together in one slim segmented bar labelled Sound / Announcements / Eva Assist, placed just above Practice banking — which remains its own separate bar underneath. All three start off: Announcements' saved default is now off, and Sound/Eva get a one-time reset on existing installs, after which your choices are remembered as before. Announcements still brings Sound on with it, as it always has.
 ### 29 December 2026 (R160) — Rainbow button removed
