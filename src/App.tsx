@@ -4078,13 +4078,10 @@ export default function App() {
                 <div className="hud-actions absolute z-20">
                   {/* 2x2 grid of equal 50px buttons (tap included): uniform 12px gaps
                       in both states. When Interact hides, its slot collapses and
-                      Wave+Run glide via transforms so all three buttons nestle
+                      Run+Wave glide via transforms so all three buttons nestle
                       flush into the corner. */}
                   <div className="grid grid-cols-[50px_50px] items-end gap-3">
                     <div className={`transition-transform duration-200 ${canInteract ? "" : compact ? "translate-x-[62px]" : "translate-x-[68px]"}`}>
-                      <TouchAction icon="wave" label="Wave" onPress={() => G.current?.wave()} />
-                    </div>
-                    <div className={`transition-transform duration-200 ${canInteract ? "" : compact ? "translate-y-[62px]" : "translate-y-[68px]"}`}>
                       <TouchAction
                         icon="run"
                         label="Run"
@@ -4095,6 +4092,9 @@ export default function App() {
                           if (G.current) G.current.joy.run = on;
                         }}
                       />
+                    </div>
+                    <div className={`transition-transform duration-200 ${canInteract ? "" : compact ? "translate-y-[62px]" : "translate-y-[68px]"}`}>
+                      <TouchAction icon="wave" label="Wave" onPress={() => G.current?.wave()} />
                     </div>
                     <TouchAction icon="jump" label="Jump" onPress={() => G.current?.keys.add("Space")} onRelease={() => G.current?.keys.delete("Space")} />
                     <div className={`flex justify-center transition-all duration-200 ${canInteract ? (compact ? "h-[50px]" : "h-[56px]") : "h-0"}`}>
