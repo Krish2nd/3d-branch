@@ -1018,8 +1018,6 @@ export function buildWorld(events: BranchEvents): World {
   framedAd("car-loan.jpg", 1.7, 1.7, 3.4, 2.05, -8.5, 0, 1, "GF");
   framedAd("gold-loan.jpg", 1.5, 1.5, 12, 1.95, 11.8, 0, -1, "GF");
   framedAd("debit-card.jpg", 2.4, 1.1, -12, 1.95, 11.8, 0, -1, "GF");
-  framedAd("savings-yono.jpg", 1.7, 0.57, 11.2, 1.46, -8.5, 0, 1, "GF");
-  framedAd("ckyc.jpg", 2.05, 0.935, 9.12, 1.38, -8.5, 0, 1, "GF");
   framedAd("pm-vidyalakshmi.jpg", 2.2, 1.0, 14.05, 1.38, -8.5, 0, 1, "GF");
 
   // Service pods
@@ -1152,10 +1150,7 @@ export function buildWorld(events: BranchEvents): World {
   flushSign(2.4, 0.4, mats.sign("RELATIONSHIP MANAGERS", undefined, { logo: false, fs: 0.68 }), 1.7, 8.15, -8.54, 0, -1, "FF");
   flushSign(2.6, 0.44, mats.sign("BRANCH MANAGER", "By Appointment", { logo: false, fs: 0.72 }), 12.0, 8.15, -8.54, 0, -1, "FF");
   flushSign(2.4, 0.42, mats.sign("STAFF OPERATIONS", undefined, { logo: false, fs: 0.68 }), 18.9, 7.85, -8.5, 0, -1, "FF");
-  framedAd("mods.jpg", 2.4, 1.1, -6.15, 6.62, -8.54, 0, 1, "FF");
-  framedAd("nri-deposits.jpg", 2.4, 1.1, 3.9, 6.62, -8.54, 0, 1, "FF");
-  framedAd("home-loan-festive.jpg", 2.4, 1.1, 9.05, 6.62, -8.54, 0, 1, "FF");
-  framedAd("msme.jpg", 2.4, 1.1, 15.45, 6.62, -8.54, 0, 1, "FF");
+
 
   wallRunX(6.7, -19.8, -9.0, 5.1, 8.95, 0.2, [
     { at: -18.1, w: 1.05, h: 2.2 },
@@ -1236,7 +1231,10 @@ export function buildWorld(events: BranchEvents): World {
   printerMFP(env, 19.36, 5.1, -3.4, WEST, "FF");
   printerMFP(env, 19.36, 5.1, -1.8, WEST, "FF");
   flushSign(2.6, 0.45, mats.sign("PRINT / SCAN / XEROX", undefined, { logo: false, fs: 0.72 }), 19.8, 6.9, -2.6, -1, 0, "FF");
-  framedAd("forex.jpg", 2.5, 1.41, 8.4, 8.12, 11.8, 0, -1, "FF");
+  framedAd("msme.jpg", 2.4, 1.1, 19.8, 6.62, -5.9, -1, 0, "FF");
+  framedAd("mods.jpg", 2.4, 1.1, 19.8, 6.62, 0.35, -1, 0, "FF");
+  framedAd("nri-deposits.jpg", 2.4, 1.1, 19.8, 6.62, 3.15, -1, 0, "FF");
+  framedAd("home-loan-festive.jpg", 2.4, 1.1, 19.8, 6.62, 5.95, -1, 0, "FF");
 
   const sitters: Place[] = [0, 4, 8, 11].map((i) => loungeSeats[i]).filter(Boolean).map((s) => ({ ...s, y: 0 }));
   const welcome = buildEntrance(env, mats, root);

@@ -37,6 +37,8 @@ code stays the source of truth until the brief says otherwise.
 ## What's new
 
 Every update is written here, newest first.
+### 29 December 2026 (R153)
+By request, the posters above the YONO Assistance desk and over the Foreign Exchange rate board came down, and the First Floor cabin posters were taken off the cabin glass — they now hang only on the solid east wall (MSME loans, MODS term deposits, NRE deposits and Home Loans in one neat row by the print zone). Every advert in the branch now sits flat on a proper wall.
 ### 29 December 2026 (R152)
 Both floors are dressed with real, official SBI product creatives — core SBI only, no subsidiaries (the SBI Life poster came down). Ground floor: savings-account opening and CKYC above the YONO desk, PM-Vidyalakshmi education loan at the loans desk, the YONO banner over the self-service kiosks, Har Ghar Lakhpati RD by the investment advisory side, SBI Premier at the priority lounge, and Gold Loan + World Debit Card posters flanking the entrance. First floor: MODS term deposits at the Wealth RM cabin, NRE non-callable deposits at the NRI RM cabin, festive Home Loans at the Home Loan RM cabin, digital MSME loans at the credit office, and the SBI Forex Card banner over the foreign exchange desk.
 ### 29 December 2026 (R151)
