@@ -50,7 +50,6 @@ import { slipStore } from "./bank/slip";
 import { jobAt, STAFF, type Job } from "./bank/staff";
 import TalkPanel from "./bank/talk";
 import { AutoWalk } from "./sbi/autowalk";
-import { fetchSentinelStories, SENTINEL_APP_URL, type SentinelState } from "./sbi/sentinel";
 import { Chairs } from "./sbi/chairs";
 import { Held, SIPS, type HeldKind } from "./sbi/held";
 import { CAST } from "./sbi/look";
@@ -302,8 +301,6 @@ export default function App() {
   const chatThread = pickActive(chat);
   const messages = chatThread.messages;
   const [panel, setPanel] = useState<Hotspot | null>(null);
-  const [sentinelOpen, setSentinelOpen] = useState(false);
-  const [sentinelSnap, setSentinelSnap] = useState<SentinelState | null>(null);
 
   const [myToken, setMyToken] = useState<number | null>(null);
   const [serving, setServing] = useState(11);
@@ -1335,13 +1332,6 @@ export default function App() {
           if (dockedRef.current && !vrActive()) continue; // only the glass responds while standing at it
           if (h) {
             audio.click();
-            if (h.action === "sentinel") {
-              setPanel(null);
-              setSentinelOpen(true);
-              if (vrActive()) G.current?.guide.say("SBI Sentinel — live cyber intelligence. The console is open.");
-              return true;
-            }
-            setSentinelOpen(false);
             setPanel(h);
             if (h.action === "token") world.issueToken();
             else if (h.action === "atm" && !vrActive()) actionsRef.current.atm();
@@ -3662,29 +3652,12 @@ export default function App() {
     if (panelRecentlyClosed()) return;
     openOnly(menuOpen ? null : "menu");
   };
-  const sheetOpen = compact && (menuOpen || chatOpen || liftOpen || assetsOpen || helpOpen || !!panel || !!desk || !!extra || sentinelOpen);
+  const sheetOpen = compact && (menuOpen || chatOpen || liftOpen || assetsOpen || helpOpen || !!panel || !!desk || !!extra);
   // A side sheet in landscape leaves the joystick thumb free. The pad and
   // action buttons show on desktop too (mouse-draggable / clickable), so a
   // first-time visitor never has to guess the keyboard shortcuts.
   const showSticks = !docked && (!sheetOpen || landscape);
   const sticksVisible = showSticks && (mode === "fp" || mode === "tp" || (mode === "orbit" && driving));
-  // Sentinel: pull the companion app's live feed for the in-world TV, and
-  // keep the console's branch-status line fresh while it is open.
-  useEffect(() => {
-    void fetchSentinelStories();
-    const iv = window.setInterval(() => void fetchSentinelStories(), 600000);
-    return () => window.clearInterval(iv);
-  }, []);
-  useEffect(() => {
-    if (!sentinelOpen) return;
-    const tick = () => {
-      const snap = G.current?.world.sentinelState();
-      if (snap) setSentinelSnap(snap);
-    };
-    tick();
-    const iv = window.setInterval(tick, 1000);
-    return () => window.clearInterval(iv);
-  }, [sentinelOpen]);
   // Hiding the sticks (a sheet opened on a portrait phone) unmounts the pad mid-hold: a resting
   // thumb would otherwise leave the lever — or a jump/brake key — stuck on, and every map walk
   // would be cancelled the instant it started because the visitor's "hand" never let go.
@@ -4272,43 +4245,6 @@ export default function App() {
                 setInvited(null);
               }}
             />
-          )}
-
-          {/* SBI Sentinel console */}
-          {sentinelOpen && (
-            <div className="hud-panel at-corner absolute z-30">
-              <div className="mb-2 flex items-start justify-between gap-2">
-                <h3 className="panel-title pt-1.5">SBI Sentinel</h3>
-                <CloseButton onClick={() => setSentinelOpen(false)} label="Close Sentinel console" />
-              </div>
-              <iframe
-                src={SENTINEL_APP_URL}
-                title="SBI Sentinel — Cyber Intelligence"
-                className="w-full rounded-xl border border-white/10 bg-[#04070d]"
-                style={{ height: "min(60vh, 520px)" }}
-                loading="lazy"
-              />
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                <a href={SENTINEL_APP_URL} target="_blank" rel="noreferrer" className="btn btn-go">
-                  Open SBI Sentinel app
-                </a>
-                <button onClick={() => setSentinelOpen(false)} className="btn">Close</button>
-              </div>
-              <div className="mt-3 grid gap-1.5 text-sm text-ink-2">
-                {sentinelSnap ? (
-                  <>
-                    <p>
-                      <span className="font-semibold text-ink">Vault:</span> {sentinelSnap.vaultOpen ? "OPEN" : "Locked"} ·{" "}
-                      <span className="font-semibold text-ink">Staff areas:</span> {sentinelSnap.staffOpen ? "Open" : "Secured"} ·{" "}
-                      <span className="font-semibold text-ink">Now serving:</span> T-{String(sentinelSnap.serving).padStart(3, "0")}
-                    </p>
-                    <p>The full SBI Sentinel dashboard — SBI and India cyber news, global threats, notes and bookmarks. The screen beside the locker room mirrors its latest headlines.</p>
-                  </>
-                ) : (
-                  <p>Connecting to Sentinel…</p>
-                )}
-              </div>
-            </div>
           )}
 
           {/* Hotspot detail card */}

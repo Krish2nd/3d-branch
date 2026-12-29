@@ -38,6 +38,20 @@ code stays the source of truth until the brief says otherwise.
 
 Every update is written here, newest first.
 
+### 29 December 2026 (R150) — Sentinel and CCTV screens removed
+
+Per feedback, both screens were taken out of the branch entirely. The SBI
+Sentinel headlines TV beside the locker-room door, its tap-to-open app console
+and Eva's Sentinel topic are gone (the standalone Sentinel app is unaffected —
+only its in-branch mirror was removed). The CCTV monitor right of the vault
+door is also removed: the four recorded loops, the video files and the ceiling
+bullet-camera props are deleted, with the branch's original dome cameras
+restored at those spots. What remains beside the locker room is the vault door
+with its (shortened, recessed) sliding track and the small NOW SERVING /
+information ticker. This also removes the screens' repaint and video-decode
+costs measured in R149.
+
+
 ### 29 December 2026 (R149) — Sharper CCTV recordings, real timestamps, beam fixed
 
 The four CCTV loops were re-recorded at higher resolution and bitrate (720p,

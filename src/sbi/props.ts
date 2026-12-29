@@ -598,45 +598,6 @@ export function ceilingCCTV(env: PropEnv, x: number, ceilingY: number, z: number
   p.cyl(m.redGlow, 0.012, 0.012, 0.01, 0.04, -0.12, 0.06);
 }
 
-/** Bullet CCTV camera on a drop arm, aimed at (tx,ty,tz) — the physical source of a live feed tile. */
-export function bulletCam(
-  env: PropEnv,
-  x: number,
-  ceilingY: number,
-  z: number,
-  tx: number,
-  ty: number,
-  tz: number,
-  group = "GF"
-): void {
-  const m = env.mats.mats;
-  const pivotY = -0.22;
-  const dx = tx - x;
-  const dy = ty - (ceilingY + pivotY);
-  const dz = tz - z;
-  const yaw = Math.atan2(dx, dz);
-  const pitch = Math.atan2(-dy, Math.hypot(dx, dz));
-  const p = new Placer(env, x, ceilingY, z, yaw, group);
-  p.cyl(m.steelDark, 0.09, 0.09, 0.03, 0, -0.015, 0);
-  p.box(m.steelDark, 0.05, 0.2, 0.05, 0, -0.12, 0);
-  p.part(new THREE.SphereGeometry(0.045, 12, 10), m.steelDark, 0, pivotY, 0);
-  const sp = Math.sin(pitch);
-  const cp = Math.cos(pitch);
-  const at = (d: number): [number, number, number] => [0, pivotY - d * sp, d * cp];
-  const rx = Math.PI / 2 + pitch;
-  // body (front radius first: +Y/top of the cylinder maps to the lens end)
-  p.cyl(m.whiteMatte, 0.058, 0.062, 0.27, ...at(0.1), rx, 0, 0);
-  // sunshield, wider at the front
-  p.cyl(m.whiteMatte, 0.074, 0.06, 0.13, ...at(0.205), rx, 0, 0);
-  // lens glass + rear cap
-  p.cyl(m.glassDark, 0.046, 0.046, 0.02, ...at(0.248), rx, 0, 0);
-  p.cyl(m.steelDark, 0.052, 0.056, 0.06, ...at(-0.045), rx, 0, 0);
-  // status LED riding on top of the body
-  const ledD = 0.16;
-  const ledUp = 0.062;
-  p.box(m.redGlow, 0.02, 0.012, 0.02, 0, pivotY - ledD * sp + ledUp * cp, ledD * cp + ledUp * sp, pitch, 0, 0);
-}
-
 export function wallSign(
   env: PropEnv,
   w: number,
