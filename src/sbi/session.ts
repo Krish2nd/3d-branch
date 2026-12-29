@@ -81,6 +81,18 @@ export function lastVisit(): { session: Session; now: boolean } | null {
     const t = Date.now();
     const session = readSession(localStorage.getItem(KEY), t);
     if (!session) return null;
+    // R161: Sound and Eva Assist now default OFF. One-time reset of the
+    // values saved under the old defaults (a running tour still resumes
+    // with Eva); whatever the visitor chooses next is kept from then on.
+    try {
+      if (!localStorage.getItem("sbi-sound-off161")) {
+        session.sound = false;
+        session.company = false;
+        localStorage.setItem("sbi-sound-off161", "1");
+      }
+    } catch {
+      /* storage blocked: fresh sound/company already start off */
+    }
     const boots = (JSON.parse(sessionStorage.getItem(BOOTS) ?? "[]") as number[]).filter((b) => t - b < 90_000);
     boots.push(t);
     sessionStorage.setItem(BOOTS, JSON.stringify(boots));

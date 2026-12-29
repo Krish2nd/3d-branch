@@ -37,6 +37,8 @@ code stays the source of truth until the brief says otherwise.
 ## What's new
 
 Every update is written here, newest first.
+### 29 December 2026 (R161) — Sound, Announcements and Eva Assist gathered into one bar, off by default
+The three switches that used to sit as separate full-width rows near the bottom of the menu (Sound and voice, Announcements, Eva walks with me) now live together in one slim segmented bar labelled Sound / Announcements / Eva Assist, placed just above Practice banking — which remains its own separate bar underneath. All three start off: Announcements' saved default is now off, and Sound/Eva get a one-time reset on existing installs, after which your choices are remembered as before. Announcements still brings Sound on with it, as it always has.
 ### 29 December 2026 (R160) — Rainbow button removed
 The Rainbow toggle added in R158 is gone, along with the rainbow sky mode underneath it — it was unnecessary clutter next to Day/Sunset/Night. The Time-of-day row is back to the three times plus the slim Rain pill. (The rainbow that appears in the sky while it is raining is a different thing and stays.) Saved visits that had the old effect switched on simply return to their chosen time of day.
 ### 29 December 2026 (R159) — Menu buttons slimmed down

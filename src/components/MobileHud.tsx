@@ -76,17 +76,6 @@ function Row({ icon, label, note, onClick }: { icon: IconName; label: string; no
   );
 }
 
-function Switch({ icon, label, on, onClick }: { icon: IconName; label: string; on: boolean; onClick: () => void }) {
-  return (
-    <button role="switch" aria-checked={on} onClick={onClick} className="flex w-full items-center gap-2.5 rounded-[10px] px-2 py-2 text-left transition hover:bg-fill active:bg-fill-2">
-      <Icon name={icon} className="h-[18px] w-[18px] shrink-0 text-ink-2" />
-      <span className="flex-1 text-[13px] font-medium leading-tight">{label}</span>
-      <span className={`relative h-5 w-[34px] shrink-0 rounded-full transition-colors ${on ? "bg-accent" : "bg-white/15"}`}>
-        <span className={`absolute left-[3px] top-[3px] h-[14px] w-[14px] rounded-full bg-white shadow-sm transition-transform ${on ? "translate-x-[14px]" : ""}`} />
-      </span>
-    </button>
-  );
-}
 
 export type ViewMode = "fp" | "tp" | "cinematic" | "orbit";
 
@@ -224,6 +213,45 @@ export function MobileMenu(p: MenuProps) {
         </button>
       </div>
 
+      {/* Sound / Announcements / Eva Assist: one slim segmented bar just
+          above Practice banking (its own separate bar below), all off by
+          default. Announcements still brings Sound on with it (see App). */}
+      <div className="hud-seg mb-4 flex" role="group" aria-label="Sound, announcements and Eva Assist">
+        <button
+          type="button"
+          onClick={p.onSound}
+          aria-pressed={p.sound}
+          aria-label="Sound and voice"
+          style={{ flex: "0.85 1 0" }}
+          className={`hud-seg-btn flex flex-col items-center gap-0.5 ${p.sound ? "is-on" : ""}`}
+        >
+          <Icon name={p.sound ? "sound" : "mute"} solid={p.sound} className="h-[17px] w-[17px]" />
+          <span className="text-[10px] font-semibold leading-[1.2]">Sound</span>
+        </button>
+        <button
+          type="button"
+          onClick={p.onCalls}
+          aria-pressed={p.calls && p.sound}
+          aria-label="Announcements"
+          style={{ flex: "1.05 1 0" }}
+          className={`hud-seg-btn flex flex-col items-center gap-0.5 ${p.calls && p.sound ? "is-on" : ""}`}
+        >
+          <Icon name="speaker" solid={p.calls && p.sound} className="h-[17px] w-[17px]" />
+          <span className="text-[10px] font-semibold leading-[1.2]">Announcements</span>
+        </button>
+        <button
+          type="button"
+          onClick={p.onCompany}
+          aria-pressed={p.company}
+          aria-label="Eva walks with me"
+          style={{ flex: "1.1 1 0" }}
+          className={`hud-seg-btn flex flex-col items-center gap-0.5 ${p.company ? "is-on" : ""}`}
+        >
+          <Icon name="walk" solid={p.company} className="h-[17px] w-[17px]" />
+          <span className="text-[10px] font-semibold leading-[1.2]">Eva Assist</span>
+        </button>
+      </div>
+
       {!p.short && (
           <button onClick={p.onPractice} className="hud-hero mb-2.5 flex w-full items-center gap-2.5 p-2.5 text-left text-white">
             <Icon name="practice" solid className="h-6 w-6 shrink-0" />
@@ -256,13 +284,10 @@ export function MobileMenu(p: MenuProps) {
       </div>
 
       <div className="-mx-2">
-        <Switch icon={p.sound ? "sound" : "mute"} label="Sound and voice" on={p.sound} onClick={p.onSound} />
-        <Switch icon="speaker" label="Announcements" on={p.calls && p.sound} onClick={p.onCalls} />
-        <Switch icon="walk" label="Eva walks with me" on={p.company} onClick={p.onCompany} />
         <Row icon="home" label="Start over" note="From the front" onClick={p.onStartOver} />
         <Row icon="sliders" label="Help and settings" onClick={p.onHelp} />
       </div>
-      <div className="pt-3 text-center text-[11px] text-ink-2">Version R160</div>
+      <div className="pt-3 text-center text-[11px] text-ink-2">Version R161</div>
       {p.freezeNote && <div className="pb-3 text-center text-[11px] text-ink-2">{p.freezeNote}</div>}
     </div>
   );
