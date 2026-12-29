@@ -68,21 +68,21 @@ export function CloseButton({ onClick, label }: { onClick: () => void; label: st
 
 function Row({ icon, label, note, onClick }: { icon: IconName; label: string; note?: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="flex w-full items-center gap-3.5 rounded-xl px-2 py-2.5 text-left transition hover:bg-fill active:bg-fill-2">
-      <Icon name={icon} className="h-6 w-6 shrink-0 text-ink-2" />
-      <span className="flex-1 text-base font-medium leading-tight">{label}</span>
-      {note && <span className="text-sm text-ink-2">{note}</span>}
+    <button onClick={onClick} className="flex w-full items-center gap-2.5 rounded-[10px] px-2 py-[9px] text-left transition hover:bg-fill active:bg-fill-2">
+      <Icon name={icon} className="h-[18px] w-[18px] shrink-0 text-ink-2" />
+      <span className="flex-1 text-[13px] font-medium leading-tight">{label}</span>
+      {note && <span className="text-[11px] text-ink-2">{note}</span>}
     </button>
   );
 }
 
 function Switch({ icon, label, on, onClick }: { icon: IconName; label: string; on: boolean; onClick: () => void }) {
   return (
-    <button role="switch" aria-checked={on} onClick={onClick} className="flex w-full items-center gap-3.5 rounded-xl px-2 py-2.5 text-left transition hover:bg-fill active:bg-fill-2">
-      <Icon name={icon} className="h-6 w-6 shrink-0 text-ink-2" />
-      <span className="flex-1 text-base font-medium leading-tight">{label}</span>
-      <span className={`relative h-6 w-10 rounded-full transition-colors ${on ? "bg-accent" : "bg-ink-2/45"}`}>
-        <span className={`absolute left-[3px] top-[3px] h-[18px] w-[18px] rounded-full bg-white transition-transform ${on ? "translate-x-4" : ""}`} />
+    <button role="switch" aria-checked={on} onClick={onClick} className="flex w-full items-center gap-2.5 rounded-[10px] px-2 py-2 text-left transition hover:bg-fill active:bg-fill-2">
+      <Icon name={icon} className="h-[18px] w-[18px] shrink-0 text-ink-2" />
+      <span className="flex-1 text-[13px] font-medium leading-tight">{label}</span>
+      <span className={`relative h-5 w-[34px] shrink-0 rounded-full transition-colors ${on ? "bg-accent" : "bg-white/15"}`}>
+        <span className={`absolute left-[3px] top-[3px] h-[14px] w-[14px] rounded-full bg-white shadow-sm transition-transform ${on ? "translate-x-[14px]" : ""}`} />
       </span>
     </button>
   );
@@ -149,15 +149,15 @@ interface MenuProps {
 export function MobileMenu(p: MenuProps) {
   return (
     <div role="dialog" aria-label="Menu" className="hud-panel hud-menu at-right absolute z-40">
-      <div className="mb-2 flex items-center">
+      <div className="mb-1.5 flex items-center">
         <h2 className="panel-title">Menu</h2>
         <CloseButton onClick={p.onClose} label="Close menu" />
       </div>
 
-      <h3 className="mb-1.5 flex items-baseline gap-2 text-[15px] font-semibold">
-        Graphics quality <span className="text-sm font-normal text-ink-2">{p.quality === "auto" ? (LEAN ? "Starts low" : "Starts high") : "As chosen"}</span>
+      <h3 className="mb-1 flex items-baseline gap-2 text-[13px] font-semibold">
+        Graphics quality <span className="text-[11px] font-normal text-ink-2">{p.quality === "auto" ? (LEAN ? "Starts low" : "Starts high") : "As chosen"}</span>
       </h3>
-      <div className="hud-seg mb-3 grid grid-cols-4" role="group" aria-label="Graphics quality">
+      <div className="hud-seg mb-2.5 grid grid-cols-4" role="group" aria-label="Graphics quality">
         {([
           ["auto", "Auto"],
           ["high", "High"],
@@ -179,18 +179,18 @@ export function MobileMenu(p: MenuProps) {
         <>
           {!p.simple && (
             <>
-            <h3 className="mb-1.5 flex items-baseline gap-2 text-[15px] font-semibold">
-              View mode <span className="text-sm font-normal text-ink-2">{VIEWS.find((v) => v.mode === p.mode)?.note}</span>
+            <h3 className="mb-1 flex items-baseline gap-2 text-[13px] font-semibold">
+              View mode <span className="text-[11px] font-normal text-ink-2">{VIEWS.find((v) => v.mode === p.mode)?.note}</span>
             </h3>
-            <div className="hud-seg mb-3 grid grid-cols-4" role="group" aria-label="View mode">
+            <div className="hud-seg mb-2.5 grid grid-cols-4" role="group" aria-label="View mode">
               {VIEWS.map((v) => (
                 <button
                   key={v.mode}
                   aria-pressed={p.mode === v.mode}
                   onClick={() => p.onMode(v.mode)}
-                  className={`hud-seg-btn flex flex-col items-center gap-1 ${p.mode === v.mode ? "is-on" : ""}`}
+                  className={`hud-seg-btn flex flex-col items-center gap-0.5 ${p.mode === v.mode ? "is-on" : ""}`}
                 >
-                  <Icon name={v.icon} solid={p.mode === v.mode} className="h-6 w-6" />
+                  <Icon name={v.icon} solid={p.mode === v.mode} className="h-[18px] w-[18px]" />
                   {v.label}
                 </button>
               ))}
@@ -200,7 +200,7 @@ export function MobileMenu(p: MenuProps) {
         </>
       )}
 
-      <div className="mb-3 flex items-center gap-2">
+      <div className="mb-2.5 flex items-center gap-2">
         <div className="hud-seg grid flex-1 grid-cols-3" role="group" aria-label="Time of day">
           {TIMES.map((t) => (
             <button
@@ -230,20 +230,20 @@ export function MobileMenu(p: MenuProps) {
         type="button"
         onClick={p.onRainbow}
         aria-pressed={p.rainbow}
-        className={`hud-rainbow mb-3 flex w-full items-center justify-center gap-1.5 ${p.rainbow ? "is-on" : ""}`}
+        className={`hud-rainbow mb-2.5 flex w-full items-center justify-center gap-1.5 ${p.rainbow ? "is-on" : ""}`}
       >
-        <Icon name="rainbow" solid={p.rainbow} className="h-5 w-5" />
+        <Icon name="rainbow" solid={p.rainbow} className="h-4 w-4" />
         Rainbow
       </button>
 
       {!p.short && (
-          <button onClick={p.onPractice} className="hud-hero mb-3 flex w-full items-center gap-3.5 p-3.5 text-left text-white">
-            <Icon name="practice" solid className="h-8 w-8 shrink-0" />
+          <button onClick={p.onPractice} className="hud-hero mb-2.5 flex w-full items-center gap-2.5 p-2.5 text-left text-white">
+            <Icon name="practice" solid className="h-6 w-6 shrink-0" />
             <span className="flex-1">
-              <span className="block text-[17px] font-semibold leading-tight">Practice banking</span>
-              <span className="block text-sm leading-snug">Safety missions, ATM, counter, loans</span>
+              <span className="block text-[14px] font-semibold leading-tight">Practice banking</span>
+              <span className="block text-[11px] leading-snug opacity-90">Safety missions, ATM, counter, loans</span>
             </span>
-            <Icon name="next" className="h-5 w-5" />
+            <Icon name="next" className="h-4 w-4" />
           </button>
       )}
 
@@ -274,7 +274,7 @@ export function MobileMenu(p: MenuProps) {
         <Row icon="home" label="Start over" note="From the front" onClick={p.onStartOver} />
         <Row icon="sliders" label="Help and settings" onClick={p.onHelp} />
       </div>
-      <div className="pt-3 text-center text-[11px] text-ink-2">Version R158</div>
+      <div className="pt-3 text-center text-[11px] text-ink-2">Version R159</div>
       {p.freezeNote && <div className="pb-3 text-center text-[11px] text-ink-2">{p.freezeNote}</div>}
     </div>
   );

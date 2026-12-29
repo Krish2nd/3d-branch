@@ -742,9 +742,10 @@ kbd {
    segments — it layers over any of them. Spectrum wash at rest, full
    spectrum fill while on. */
 .hud-rainbow {
-  border-radius: 12px;
+  border-radius: 11px;
   border: 1px solid rgba(255, 255, 255, 0.3);
-  padding: 8px 10px;
+  min-height: 34px;
+  padding: 6px 10px;
   font-size: 13px;
   font-weight: 600;
   color: var(--ink);
@@ -970,18 +971,20 @@ kbd {
   color: var(--ink);
 }
 /* Segmented choices (graphics, view mode, time, language, map floors): one
-   dark track, and the chosen segment lights up electric blue. */
+   dark track, and the chosen segment lights up electric blue. Slim and
+   premium: thin track, tight cells, soft shadow on the lit segment. */
 .hud-seg {
   background: rgba(4, 10, 22, 0.55);
   border: 1px solid rgba(125, 184, 255, 0.18);
-  border-radius: 16px;
-  padding: 4px;
-  gap: 4px;
+  border-radius: 13px;
+  padding: 3px;
+  gap: 3px;
 }
 .hud-seg-btn {
-  border-radius: 12px;
-  padding: 8px 6px;
-  font-size: 13px;
+  border-radius: 10px;
+  padding: 6px 4px;
+  font-size: 12.5px;
+  line-height: 1.25;
   font-weight: 600;
   color: var(--hud-ink2);
   transition: background 0.14s, color 0.14s;
@@ -994,17 +997,31 @@ kbd {
   background: linear-gradient(180deg, #3d9bff, #1558d6);
   color: #fff;
   box-shadow:
-    0 4px 14px rgba(47, 123, 255, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    0 2px 8px rgba(47, 123, 255, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 /* The Practice banking hero button at the top of the menu. */
 .hud-hero {
   background: linear-gradient(120deg, #2b84f5, #0f49b8);
   border: 1px solid rgba(147, 197, 253, 0.55);
-  border-radius: 18px;
+  border-radius: 14px;
   box-shadow:
-    0 8px 22px rgba(21, 88, 214, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    0 4px 14px rgba(21, 88, 214, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+/* Inside the menu the title and close button stay slim too (other
+   panels keep the standard close size). */
+.hud-menu .panel-title {
+  font-size: 16px;
+}
+.hud-menu .icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+.hud-menu .icon-btn svg {
+  width: 16px;
+  height: 16px;
 }
 .hud-hero:active {
   background: linear-gradient(120deg, #1d6fe0, #0d3f9e);

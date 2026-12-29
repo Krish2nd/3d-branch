@@ -37,6 +37,8 @@ code stays the source of truth until the brief says otherwise.
 ## What's new
 
 Every update is written here, newest first.
+### 29 December 2026 (R159) — Menu buttons slimmed down
+The menu's buttons had grown chunky — tall rows, big icons, a very tall Practice banking hero. The whole menu now sits on one slim, premium scale: list rows and switches at 36px with 18px icons and 13px labels, a compact 55px Practice hero, smaller segment cells, a 32px close button and a 16px menu title, with softer shadows throughout. Everything keeps its place and behaviour; the menu is simply lighter to look at and scrolls less.
 ### 29 December 2026 (R158) — No more getting stuck at the staircase door, Rain joins the time row
 The avatar could wedge itself forever in the pocket between a fire door's leaf and its jamb (and on the stair railing corner) and simply stop responding to walking. It now sidesteps out on its own after a moment of pushing, crawls to clearer space if a leaf swings onto it, and repeated traps escalate to bigger escapes — entering and leaving the stairwell on both floors is clear again. Rain has moved up out of the bottom of the menu into a slim pill right beside Day/Sunset/Night in the Time-of-day row (fine rainfall inside deep-blue glass while it is on), so switching it never means scrolling down the menu; it still layers over any time of day. Rainbow likewise sits in that section as its own distinctly styled toggle over any base time. The walk/jump/wave/interact cluster has been pulled in from the screen corners, with Run moved to the inner corner diagonally opposite Interact for the easiest reach.
 ### 29 December 2026 (R157) — Stray stairwell rod removed
