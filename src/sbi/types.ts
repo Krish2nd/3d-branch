@@ -35,6 +35,8 @@ export interface Door {
   locked: boolean;
   requiredAccess?: string;
   auto: boolean;
+  /** Push-to-open self-closing door (fire/exit doors): swings only at arm's reach and closes behind you. */
+  push?: boolean;
   open: number;
   target: number;
   speed: number;

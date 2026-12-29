@@ -26,7 +26,7 @@ export class Player {
   /** Where the person's body faces (+Z local). Kept when the camera moves, so turning the view does not spin them. */
   facingYaw = Math.PI;
   pitch = 0;
-  radius = 0.3;
+  radius = 0.37;
   height = 1.74;
   eye = 1.6;
   grounded = true;

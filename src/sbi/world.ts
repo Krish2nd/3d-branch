@@ -141,6 +141,8 @@ interface DoorSpec {
   locked?: boolean;
   requiredAccess?: string;
   auto?: boolean;
+  /** Fire/exit style: push open at arm's reach, self-close behind (no long-range sensor). */
+  push?: boolean;
   swing?: number;
 }
 
@@ -269,6 +271,8 @@ export function buildWorld(events: BranchEvents): World {
     let apply: (t: number) => void;
     const reg: THREE.Object3D[] = [];
 
+    const colRef: { c: Collider | null; c2: Collider | null } = { c: null, c2: null };
+
     if (o.type === "vault") {
       const pvg = new THREE.Group();
       pvg.position.set(cx, o.y, o.fixed + 0.235); // 5mm proud of wall front face (fixed + 0.1)
@@ -300,6 +304,11 @@ export function buildWorld(events: BranchEvents): World {
       b.box(m.steelDark, 2.0, 0.12, 0.2, o.at + 0.05, o.y + o.h + 0.12, o.fixed + 0.02, { group: "GF" });
       apply = (t) => {
         pvg.position.x = cx + t * 1.78;
+        const c = colRef.c;
+        if (c) {
+          c.min.x = cx - o.w / 2 + t * 1.78;
+          c.max.x = cx + o.w / 2 + t * 1.78;
+        }
       };
       // Tag all children via group marker
       pvg.traverse((ob) => (ob.userData.doorGroup = pvg));
@@ -330,6 +339,14 @@ export function buildWorld(events: BranchEvents): World {
             pl.position.set(0, o.h / 2, -(o.w / 4 - 0.01) - sh);
             pr.position.set(0, o.h / 2, o.w / 4 - 0.01 + sh);
           }
+          const pw = o.w / 2 - 0.02;
+          const sync = (c: Collider | null, along: number) => {
+            if (!c) return;
+            if (wa === "x") { c.min.x = cx + along - pw / 2; c.max.x = cx + along + pw / 2; }
+            else { c.min.z = cz + along - pw / 2; c.max.z = cz + along + pw / 2; }
+          };
+          sync(colRef.c, wa === "x" ? pl.position.x : pl.position.z);
+          sync(colRef.c2, wa === "x" ? pr.position.x : pr.position.z);
         };
       } else {
         const p1 = mk(o.w - 0.04);
@@ -338,6 +355,11 @@ export function buildWorld(events: BranchEvents): World {
           const off = t * (o.w - 0.06);
           if (wa === "x") p1.position.x = off;
           else p1.position.z = off;
+          const c = colRef.c;
+          if (c) {
+            if (wa === "x") { c.min.x = cx + p1.position.x - o.w / 2; c.max.x = cx + p1.position.x + o.w / 2; }
+            else { c.min.z = cz + p1.position.z - o.w / 2; c.max.z = cz + p1.position.z + o.w / 2; }
+          }
         };
       }
       g.traverse((ob) => {
@@ -365,7 +387,20 @@ export function buildWorld(events: BranchEvents): World {
       reg.push(leaf);
       const swing = o.swing ?? 1;
       apply = (t) => {
-        pivot.rotation.y = swing * t * 1.62;
+        const th = swing * t * 1.62;
+        pivot.rotation.y = th;
+        const c = colRef.c;
+        if (c) {
+          const L = o.w - 0.03;
+          const dx = wa === "x" ? Math.cos(th) : Math.sin(th);
+          const dz = wa === "x" ? -Math.sin(th) : Math.cos(th);
+          const mx = px + (dx * L) / 2, mz = pz + (dz * L) / 2;
+          c.obb = { x: mx, z: mz, sin: dx, cos: dz, half: L / 2, side: 0.06 };
+          const ex = Math.abs(dx) * (L / 2) + Math.abs(dz) * 0.06;
+          const ez = Math.abs(dz) * (L / 2) + Math.abs(dx) * 0.06;
+          c.min.set(mx - ex, o.y, mz - ez);
+          c.max.set(mx + ex, o.y + o.h, mz + ez);
+        }
       };
     }
 
@@ -379,6 +414,25 @@ export function buildWorld(events: BranchEvents): World {
       label: o.label,
     };
     colliders.push(collider);
+    colRef.c = collider;
+    if (o.type === "slide" && o.double) {
+      const pw = o.w / 2 - 0.02;
+      const c2: Collider = {
+        min:
+          wa === "x"
+            ? new THREE.Vector3(cx + (o.w / 4 - 0.01) - pw / 2, o.y, cz - 0.08)
+            : new THREE.Vector3(cx - 0.08, o.y, cz + (o.w / 4 - 0.01) - pw / 2),
+        max:
+          wa === "x"
+            ? new THREE.Vector3(cx + (o.w / 4 - 0.01) + pw / 2, o.y + o.h, cz + 0.08)
+            : new THREE.Vector3(cx + 0.08, o.y + o.h, cz + (o.w / 4 - 0.01) + pw / 2),
+        enabled: true,
+        isDoor: true,
+        label: o.label,
+      };
+      colliders.push(c2);
+      colRef.c2 = c2;
+    }
     const d: Door = {
       id: o.id,
       label: o.label,
@@ -391,6 +445,7 @@ export function buildWorld(events: BranchEvents): World {
       locked: o.locked ?? false,
       requiredAccess: o.requiredAccess,
       auto: o.auto ?? true,
+      push: o.push ?? false,
       open: 0,
       target: 0,
       speed: o.type === "vault" ? 1.3 : 2.2,
@@ -620,17 +675,17 @@ export function buildWorld(events: BranchEvents): World {
   // Entrance, exit doors on outer walls
   makeDoor({ id: "main_entry", label: "Main Entrance", type: "slide", wallAxis: "x", fixed: 12, at: 0, y: 0, w: 4.4, h: 3.0, mat: m.cabGlass, double: true, auto: true });
   makeDoor({ id: "atm_ext_door", label: "24×7 ATM Street Door", type: "slide", wallAxis: "x", fixed: 12, at: 16.0, y: 0, w: 1.6, h: 2.5, mat: m.cabGlass, double: true, auto: true });
-  makeDoor({ id: "exit_south_w", label: "Emergency Fire Exit (South)", type: "hinge", wallAxis: "x", fixed: 12, at: -16.5, y: 0, w: 1.2, h: 2.2, mat: m.sbiBlueDark, swing: -1, auto: true });
-  makeDoor({ id: "exit_west_stair", label: "Stairwell Emergency Exit", type: "hinge", wallAxis: "z", fixed: -20, at: -5.7, y: 0, w: 1.2, h: 2.2, mat: m.sbiBlueDark, swing: 1, auto: true });
-  makeDoor({ id: "exit_east_staff", label: "Staff Fire Exit (East)", type: "hinge", wallAxis: "z", fixed: 20, at: -11.2, y: 0, w: 1.2, h: 2.2, mat: m.sbiBlueDark, swing: -1, auto: true });
+  makeDoor({ id: "exit_south_w", label: "Emergency Fire Exit (South)", type: "hinge", wallAxis: "x", fixed: 12, at: -16.5, y: 0, w: 1.2, h: 2.2, mat: m.sbiBlueDark, swing: -1, push: true, auto: false });
+  makeDoor({ id: "exit_west_stair", label: "Stairwell Emergency Exit", type: "hinge", wallAxis: "z", fixed: -20, at: -5.7, y: 0, w: 1.2, h: 2.2, mat: m.sbiBlueDark, swing: 1, push: true, auto: false });
+  makeDoor({ id: "exit_east_staff", label: "Staff Fire Exit (East)", type: "hinge", wallAxis: "z", fixed: 20, at: -11.2, y: 0, w: 1.2, h: 2.2, mat: m.sbiBlueDark, swing: -1, push: true, auto: false });
 
   // ---------------- Stairwell, stairs & lift block ----------------
   wallRunZ(-14.7, BZ0, -4.7, 0, gfTop, 0.2, [{ at: -5.7, w: 1.4, h: 2.4 }], m.wall, "GF");
   wallRunZ(-14.7, BZ0, -4.7, 5.1, 8.95, 0.2, [{ at: -5.7, w: 1.4, h: 2.4 }], m.wall, "FF");
   boxSolid(m.wall, -19.8, -14.6, 0, gfTop, -4.7, -4.5, "GF", "stair south wall");
   boxSolid(m.wall, -19.8, -14.6, 5.1, 8.95, -4.7, -4.5, "FF", "stair south wall FF");
-  makeDoor({ id: "stair_fire_gf", label: "Fire Staircase (Ground)", type: "slide", wallAxis: "z", fixed: -14.7, at: -5.7, y: 0, w: 1.4, h: 2.4, mat: m.sbiBlue, auto: true });
-  makeDoor({ id: "stair_fire_ff", label: "Fire Staircase (First Floor)", type: "slide", wallAxis: "z", fixed: -14.7, at: -5.7, y: 5.1, w: 1.4, h: 2.4, mat: m.sbiBlue, auto: true });
+  makeDoor({ id: "stair_fire_gf", label: "Fire Staircase (Ground)", type: "hinge", swing: -1, push: true, auto: false, wallAxis: "z", fixed: -14.7, at: -5.7, y: 0, w: 1.4, h: 2.4, mat: m.sbiBlue });
+  makeDoor({ id: "stair_fire_ff", label: "Fire Staircase (First Floor)", type: "hinge", swing: -1, push: true, auto: false, wallAxis: "z", fixed: -14.7, at: -5.7, y: 5.1, w: 1.4, h: 2.4, mat: m.sbiBlue });
 
   for (let i = 1; i <= 16; i++) {
     const z0 = -6.7 - i * 0.28,
@@ -659,6 +714,8 @@ export function buildWorld(events: BranchEvents): World {
   railSeg(-17.3, 3.55, 5.95, -11.18, -6.7, "FF");
   railSeg(-19.62, 1.0, 3.4, -6.7, -11.18, "GF");
   railSeg(-19.62, 3.55, 5.95, -11.18, -6.7, "FF");
+  b.solid(-17.3, 0.8, -8.94, 0.3, 5.3, 4.7, "stair railing");
+  b.solid(-19.62, 0.8, -8.94, 0.3, 5.3, 4.7, "stair railing");
   for (const [px, pz, py, grp] of [
     [-17.3, -6.7, 0, "GF"], [-17.3, -8.94, 1.2, "GF"], [-17.3, -11.18, 2.55, "GF"], [-17.3, -13.4, 2.55, "GF"],
     [-17.3, -11.18, 2.55, "FF"], [-17.3, -8.94, 3.75, "FF"], [-17.3, -6.7, 5.1, "FF"],
@@ -1558,7 +1615,16 @@ export function buildWorld(events: BranchEvents): World {
     for (const d of doors) {
       const allowed = canOpen(d);
       if (!allowed) d.target = 0;
-      else if (d.auto) {
+      else if (d.push) {
+        let near = false;
+        for (const p of triggers) {
+          if (Math.hypot(p.x - d.center.x, p.z - d.center.z) < 1.6 && Math.abs(p.y - d.center.y) < 2.2) {
+            near = true;
+            break;
+          }
+        }
+        d.target = near ? 1 : 0;
+      } else if (d.auto) {
         let near = false;
         for (const p of triggers) {
           if (Math.hypot(p.x - d.center.x, p.z - d.center.z) < 3.2 && Math.abs(p.y - d.center.y) < 2.2) {
@@ -1573,7 +1639,6 @@ export function buildWorld(events: BranchEvents): World {
         d.open += Math.sign(diff) * Math.min(Math.abs(diff), dt * d.speed);
         if (Math.abs(d.target - d.open) < 0.002) d.open = d.target;
         d.apply(d.open);
-        d.collider.enabled = d.open < 0.55;
       }
     }
     qTimer += dt;
