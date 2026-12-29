@@ -37,6 +37,8 @@ code stays the source of truth until the brief says otherwise.
 ## What's new
 
 Every update is written here, newest first.
+### 29 December 2026 (R160) — Rainbow button removed
+The Rainbow toggle added in R158 is gone, along with the rainbow sky mode underneath it — it was unnecessary clutter next to Day/Sunset/Night. The Time-of-day row is back to the three times plus the slim Rain pill. (The rainbow that appears in the sky while it is raining is a different thing and stays.) Saved visits that had the old effect switched on simply return to their chosen time of day.
 ### 29 December 2026 (R159) — Menu buttons slimmed down
 The menu's buttons had grown chunky — tall rows, big icons, a very tall Practice banking hero. The whole menu now sits on one slim, premium scale: list rows and switches at 36px with 18px icons and 13px labels, a compact 55px Practice hero, smaller segment cells, a 32px close button and a 16px menu title, with softer shadows throughout. Everything keeps its place and behaviour; the menu is simply lighter to look at and scrolls less.
 ### 29 December 2026 (R158) — No more getting stuck at the staircase door, Rain joins the time row

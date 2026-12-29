@@ -67,7 +67,7 @@ vec3 roomReflect(vec3 dir) {
 }
 `;
 
-const PICTURES = { day, sunset, night, rainbow: day };
+const PICTURES = { day, sunset, night };
 const SIDE = 256;
 /** The pictures store light as (value / 64) ^ 0.25, so lamps stay much brighter than walls. */
 const DECODE = Uint16Array.from({ length: 256 }, (_, i) => THREE.DataUtils.toHalfFloat(64 * (i / 255) ** 4));

@@ -19,8 +19,6 @@ export interface Session {
   seat: number;
   sky: SkyTime;
   rain: boolean;
-  /** Rainbow spectrum effect layered over the base time of day. */
-  rainbow: boolean;
   sound: boolean;
   serving: number;
   token: number | null;
@@ -54,7 +52,7 @@ export function readSession(raw: string | null, now: number): Session | null {
     if (!num(s.serving, 0, 9999) || !(s.token === null || num(s.token, 0, 9999)) || !num(s.seat, -1, 999) || !num(s.tour, -1, 99)) return null;
     return {
       at: s.at, pos: [x, y, z], yaw: s.yaw, facing: num(s.facing, -1e4, 1e4) ? s.facing : undefined, pitch: s.pitch, mode: s.mode, seat: Math.floor(s.seat), sky: s.sky,
-      rain: s.rain === true, rainbow: s.rainbow === true, sound: s.sound === true, serving: Math.floor(s.serving), token: s.token === null ? null : Math.floor(s.token),
+      rain: s.rain === true, sound: s.sound === true, serving: Math.floor(s.serving), token: s.token === null ? null : Math.floor(s.token),
       access: Array.isArray(s.access) ? s.access.filter((a) => typeof a === "string").slice(0, 20) : [],
       met: s.met === true, company: s.company !== false, tour: Math.floor(s.tour),
       desk: one(s.desk, DESKS) ? s.desk : null, chat: s.chat === true,

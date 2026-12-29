@@ -738,25 +738,6 @@ kbd {
   right: calc(34px + var(--safe-r));
   bottom: calc(38px + var(--safe-b));
 }
-/* Rainbow effect toggle: deliberately unlike the flat Day/Sunset/Night
-   segments — it layers over any of them. Spectrum wash at rest, full
-   spectrum fill while on. */
-.hud-rainbow {
-  border-radius: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  min-height: 34px;
-  padding: 6px 10px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink);
-  background: linear-gradient(90deg, rgba(255, 86, 76, 0.16), rgba(255, 176, 64, 0.16), rgba(250, 215, 72, 0.16), rgba(106, 214, 113, 0.16), rgba(77, 168, 255, 0.16), rgba(180, 107, 255, 0.16));
-}
-.hud-rainbow.is-on {
-  background: linear-gradient(90deg, #ff5f57, #ffb340, #ffe93d, #5fe36d, #4db8ff, #b44dff);
-  border-color: rgba(255, 255, 255, 0.8);
-  color: #10131c;
-  box-shadow: 0 4px 18px rgba(120, 90, 255, 0.35);
-}
 /* Rain toggle: a slim detached pill in the Time-of-day row (never a
    fourth time segment) — weather layers over any Day/Sunset/Night.
    Off: calm dashed outline. On: deep-blue glass with fine 1px rainfall

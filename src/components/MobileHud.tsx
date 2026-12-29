@@ -108,7 +108,6 @@ interface MenuProps {
   mode: ViewMode;
   sky: SkyTime;
   rain: boolean;
-  rainbow: boolean;
   sound: boolean;
   /** Announcements over the loudspeakers. */
   calls: boolean;
@@ -117,7 +116,6 @@ interface MenuProps {
   onMode: (m: ViewMode) => void;
   onSky: (t: SkyTime) => void;
   onRain: () => void;
-  onRainbow: () => void;
   onSound: () => void;
   /** Eva walks along with the visitor. */
   company: boolean;
@@ -226,16 +224,6 @@ export function MobileMenu(p: MenuProps) {
         </button>
       </div>
 
-      <button
-        type="button"
-        onClick={p.onRainbow}
-        aria-pressed={p.rainbow}
-        className={`hud-rainbow mb-2.5 flex w-full items-center justify-center gap-1.5 ${p.rainbow ? "is-on" : ""}`}
-      >
-        <Icon name="rainbow" solid={p.rainbow} className="h-4 w-4" />
-        Rainbow
-      </button>
-
       {!p.short && (
           <button onClick={p.onPractice} className="hud-hero mb-2.5 flex w-full items-center gap-2.5 p-2.5 text-left text-white">
             <Icon name="practice" solid className="h-6 w-6 shrink-0" />
@@ -274,7 +262,7 @@ export function MobileMenu(p: MenuProps) {
         <Row icon="home" label="Start over" note="From the front" onClick={p.onStartOver} />
         <Row icon="sliders" label="Help and settings" onClick={p.onHelp} />
       </div>
-      <div className="pt-3 text-center text-[11px] text-ink-2">Version R159</div>
+      <div className="pt-3 text-center text-[11px] text-ink-2">Version R160</div>
       {p.freezeNote && <div className="pb-3 text-center text-[11px] text-ink-2">{p.freezeNote}</div>}
     </div>
   );

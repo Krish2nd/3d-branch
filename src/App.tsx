@@ -288,7 +288,6 @@ export default function App() {
   const [mode, setModeState] = useState<Mode>("tp");
   const [sky, setSky] = useState<SkyTime>(last?.now ? last.session.sky : "day");
   const [rain, setRain] = useState(!!last?.now && last.session.rain);
-  const [rainbow, setRainbow] = useState(!!last?.now && last.session.rainbow === true);
   const [sound, setSound] = useState(false);
   const [chatOpen, setChatOpen] = useState(!!last?.now && last.session.chat);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -521,8 +520,8 @@ export default function App() {
   };
   const chatOpenRef = useRef(chatOpen);
   chatOpenRef.current = chatOpen;
-  const skyRef = useRef({ sky, rain, rainbow });
-  skyRef.current = { sky, rain, rainbow };
+  const skyRef = useRef({ sky, rain });
+  skyRef.current = { sky, rain };
   const actionsRef = useRef<Record<string, () => void>>({
     day: () => {},
     sound: () => {},
@@ -1968,7 +1967,7 @@ export default function App() {
         const old = envRT;
         envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
         scene.environment = envRT.texture;
-        applySky(skyRef.current.rainbow ? "rainbow" : skyRef.current.sky, skyRef.current.rain); // outdoor surfaces hold it themselves
+        applySky(skyRef.current.sky, skyRef.current.rain); // outdoor surfaces hold it themselves
         old.dispose();
         reflection.renew();
         renderer.shadowMap.needsUpdate = true;
@@ -2002,7 +2001,6 @@ export default function App() {
           seat: player.seat ? world.seats.indexOf(player.seat) : -1,
           sky: skyRef.current.sky,
           rain: skyRef.current.rain,
-          rainbow: skyRef.current.rainbow,
           sound: audio.enabled || wantSound,
           serving: world.serving,
           token: world.myToken,
@@ -2025,9 +2023,8 @@ export default function App() {
         world.restore(s);
         setServing(s.serving);
         setMyToken(s.token);
-        applySky(s.rainbow ? "rainbow" : s.sky, s.rain);
+        applySky(s.sky, s.rain);
         setSky(s.sky);
-        setRainbow(s.rainbow === true);
         setRain(s.rain);
         audio.setRain(s.rain);
         let [x, y, z] = s.pos;
@@ -2098,7 +2095,6 @@ export default function App() {
         setToast(null);
         applySky("day", false);
         setSky("day");
-        setRainbow(false);
         setRain(false);
         audio.setRain(false);
         switchMode("tp");
@@ -3274,20 +3270,11 @@ export default function App() {
     if (!g) return;
     setSky(time);
     setRain(rainy);
-    // Rainbow is an effect layered over the base time of day (like rain):
-    // while it is on, the sky cycles the spectrum whatever the base mode.
-    g.applySky(rainbow ? "rainbow" : time, rainy);
+    g.applySky(time, rainy);
     g.audio.setRain(rainy);
     g.vr.refreshMenu({ day: time === "day" ? "Go to sunset" : time === "sunset" ? "Go to night" : "Go to day" });
   };
   const toggleDay = () => setSkyTo(sky === "day" ? "sunset" : sky === "sunset" ? "night" : "day", rain);
-  const toggleRainbow = () => {
-    const g = G.current;
-    if (!g) return;
-    const on = !rainbow;
-    setRainbow(on);
-    g.applySky(on ? "rainbow" : sky, rain);
-  };
 
   const toggleSound = () => {
     const g = G.current;
@@ -4134,9 +4121,7 @@ export default function App() {
               freezeNote={freezeNote}
               mode={mode}
               sky={sky}
-              rainbow={rainbow}
               rain={rain}
-              onRainbow={toggleRainbow}
               sound={sound}
               headset={!!vrAvail}
               onMode={(m) => {
@@ -4583,7 +4568,7 @@ export default function App() {
                 </div>
                 <div>
                   <dt>Time and weather</dt>
-                  <dd>{isTouchDevice ? "Day, sunset, night, rainbow and rain are in the menu." : <><kbd>N</kbd> changes between day, sunset and night. Rainbow and rain are separate on/off effects in the menu.</>}</dd>
+                  <dd>{isTouchDevice ? "Day, sunset, night and rain are in the menu." : <><kbd>N</kbd> changes between day, sunset and night. Rain sits right beside the time buttons in the menu.</>}</dd>
                 </div>
                 <div>
                   <dt>Lifts and stairs</dt>
