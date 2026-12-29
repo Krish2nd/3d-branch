@@ -37,6 +37,8 @@ code stays the source of truth until the brief says otherwise.
 ## What's new
 
 Every update is written here, newest first.
+### 29 December 2026 (R156) — The branch now updates itself while open
+A shipped fix could still hide from a visitor whose copy of the branch was already open: the page kept running the old version until the app was fully closed and reopened. The app now checks for a new release whenever it comes back to the foreground (and every ten minutes while open), and when a new release takes over it reloads itself once — so fixes like the R155 staircase sign appear without anyone needing to close anything.
 ### 29 December 2026 (R155) — Fire Staircase sign refitted
 The big green FIRE STAIRCASE sign in the lift lobby was hanging too low (its bottom edge was at eye level) and off to one side of the door, partly floating past the end of the wall and into the walking path. It now sits flush on the wall directly above the staircase door on both floors, clear of the way.
 ### 29 December 2026 (R154) — Doors and walls are solid now

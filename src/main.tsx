@@ -9,11 +9,34 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
     // Ask the browser to keep our caches put between visits (granted for
     // installed/engaged apps; harmless where ignored).
     navigator.storage?.persist?.().catch(() => undefined);
+    // If this page was loaded under an existing worker, a further
+    // controllerchange means a NEW release took over while we were open:
+    // reload once so it shows immediately instead of lingering until the
+    // app is fully closed and reopened. First install (no controller at
+    // load) is skipped — that page is already fresh.
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController || reloading) return;
+      reloading = true;
+      window.location.reload();
+    });
     navigator.serviceWorker
       .register("./sw.js")
       // update() beats the browser's 24-hour throttle on checking for a new
-      // worker, so a fresh deploy reaches this device on the next launch.
-      .then((registration) => registration.update().catch(() => undefined))
+      // worker. Recheck whenever the app comes back to the foreground and
+      // periodically while it stays open, so a fresh deploy reaches an
+      // already-open copy too, not just the next launch.
+      .then((registration) => {
+        const check = () => registration.update().catch(() => undefined);
+        check();
+        document.addEventListener("visibilitychange", () => {
+          if (!document.hidden) check();
+        });
+        setInterval(() => {
+          if (!document.hidden) check();
+        }, 10 * 60 * 1000);
+      })
       .catch(() => undefined);
   });
 }
