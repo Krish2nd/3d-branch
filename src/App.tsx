@@ -4089,23 +4089,28 @@ export default function App() {
               )}
               {!sheetOpen && !driving && (
                 <div className="hud-actions absolute z-20">
-                  {/* 2x2 grid of equal 50px buttons with uniform 12px gaps: Run sits
-                      in the inner top-left cell (diagonally opposite the corner,
-                      easiest thumb reach — it is used most), Wave top-right, Jump
-                      bottom-left. Interact fills the corner cell only while a tap
-                      would do something; hidden, the cell simply stays empty. */}
+                  {/* 2x2 grid of equal buttons with uniform gaps, the whole cluster
+                      pulled in from the corner (.hud-actions): Run sits in the
+                      inner top-left cell, diagonally opposite Interact's corner
+                      cell (easiest thumb reach — it is used most), Wave top-right,
+                      Jump bottom-left. When Interact hides, its slot collapses and
+                      Run+Wave glide so the three nestle flush — no empty hole. */}
                   <div className="grid grid-cols-[50px_50px] items-end gap-3">
-                    <TouchAction
-                      icon="run"
-                      label="Run"
-                      lit={running}
-                      onPress={() => {
-                        const on = !running;
-                        setRunning(on);
-                        if (G.current) G.current.joy.run = on;
-                      }}
-                    />
-                    <TouchAction icon="wave" label="Wave" onPress={() => G.current?.wave()} />
+                    <div className={`transition-transform duration-200 ${canInteract ? "" : compact ? "translate-x-[62px]" : "translate-x-[68px]"}`}>
+                      <TouchAction
+                        icon="run"
+                        label="Run"
+                        lit={running}
+                        onPress={() => {
+                          const on = !running;
+                          setRunning(on);
+                          if (G.current) G.current.joy.run = on;
+                        }}
+                      />
+                    </div>
+                    <div className={`transition-transform duration-200 ${canInteract ? "" : compact ? "translate-y-[62px]" : "translate-y-[68px]"}`}>
+                      <TouchAction icon="wave" label="Wave" onPress={() => G.current?.wave()} />
+                    </div>
                     <TouchAction icon="jump" label="Jump" onPress={() => G.current?.keys.add("Space")} onRelease={() => G.current?.keys.delete("Space")} />
                     <div className={`flex justify-center transition-all duration-200 ${canInteract ? (compact ? "h-[50px]" : "h-[56px]") : "h-0"}`}>
                       <TouchAction
