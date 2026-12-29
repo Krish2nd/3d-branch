@@ -3,7 +3,7 @@ import { HelpScreen } from "./helpscreen";
 import * as THREE from "three";
 import { GeometryBatcher, subtractRects, type Rect } from "./geometry";
 import { buildMaterials, drawSbiLogo, makeCanvas, toTex, type MaterialLib } from "./materials";
-import { SpatialHash, overlapsAt } from "./physics";
+import { SpatialHash, freeSpot, overlapsAt } from "./physics";
 import { buildFacade, type Facade } from "./facade";
 import { buildCity, GY, type CitySystem } from "./city";
 import { ElevatorBank } from "./elevators";
@@ -1494,7 +1494,7 @@ export function buildWorld(events: BranchEvents): World {
     sunStep = -1;
     const lamps = time !== "day" || rain;
     const [sunI, sunC, hemiI, hemiC] =
-      time === "day" ? [2.7, 0xfff0d8, 0.95, 0xd7e8ff] : time === "sunset" ? [2.5, 0xff9d57, 0.62, 0xd9a9b4] : [0.42, 0x8fb3ff, 0.26, 0x5f7ec2];
+      time === "day" ? [2.7, 0xfff0d8, 0.95, 0xd7e8ff] : time === "sunset" ? [2.5, 0xff9d57, 0.62, 0xd9a9b4] : time === "rainbow" ? [2.55, 0xfff6e8, 0.88, 0xcfe0ff] : [0.42, 0x8fb3ff, 0.26, 0x5f7ec2];
     sun.intensity = rain ? sunI * 0.22 : sunI;
     sun.color.setHex(sunC);
     hemi.intensity = rain && time !== "night" ? 0.95 : hemiI;
@@ -1637,9 +1637,24 @@ export function buildWorld(events: BranchEvents): World {
       }
       if (Math.abs(d.target - d.open) > 0.0001) {
         const diff = d.target - d.open;
-        d.open += Math.sign(diff) * Math.min(Math.abs(diff), dt * d.speed);
+        // Self-closing fire doors ease shut slowly, like the real thing.
+        d.open += Math.sign(diff) * Math.min(Math.abs(diff), dt * (d.push && diff < 0 ? 0.7 : d.speed));
         if (Math.abs(d.target - d.open) < 0.002) d.open = d.target;
         d.apply(d.open);
+      }
+    }
+    // A swinging leaf must never trap somebody inside it: if a leaf has
+    // rotated clean onto a trigger (centre well inside the leaf), ease them
+    // out to the nearest free spot. Brushing contact is left alone — normal
+    // movement slides around leaf tips by itself.
+    for (const p of triggers) {
+      const hit = overlapsAt(spatial, p.x, p.y, p.z, 0.18, 1.7, 0);
+      if (hit && hit.isDoor) {
+        const spot = freeSpot(spatial, p.x, p.y, p.z, 0.35, 1.7, p);
+        if (spot) {
+          p.x = spot.x;
+          p.z = spot.z;
+        }
       }
     }
     qTimer += dt;
@@ -1652,6 +1667,11 @@ export function buildWorld(events: BranchEvents): World {
     city.update(dt, t, triggers, others);
     turnPages(t);
     welcome(t, serving);
+    if (sky === "rainbow" && !raining) {
+      const h = (t * 0.025) % 1;
+      sun.color.setHSL((h + 0.06) % 1, 0.45, 0.8, THREE.LinearSRGBColorSpace);
+      hemi.color.setHSL((h + 0.16) % 1, 0.4, 0.82, THREE.LinearSRGBColorSpace);
+    }
     moveSun(t);
     boardTimer += dt;
     if (boardTimer > 0.12) {

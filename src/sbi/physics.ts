@@ -130,6 +130,23 @@ function distSq(c: Collider, x: number, z: number): number {
   return dx * dx + dz * dz;
 }
 
+/** Smallest squared distance from (x, z) to any collider overlapping the body's height band. */
+export function clearanceAt(hash: SpatialHash, x: number, y: number, z: number, r: number, height: number, stepHeight: number): number {
+  const cands = hash.query(x - r - 0.2, z - r - 0.2, x + r + 0.2, z + r + 0.2, tmpSet);
+  const minY = y + stepHeight;
+  const maxY = y + height;
+  let best = Infinity;
+  for (const c of cands) {
+    if (!c.enabled) continue;
+    if (c.noStand) {
+      if (y >= c.max.y - 0.001 || c.min.y >= maxY - 0.001) continue;
+    } else if (c.max.y <= minY + 0.001 || c.min.y >= maxY - 0.001) continue;
+    const d = distSq(c, x, z);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
 export function overlapsAt(
   hash: SpatialHash,
   x: number,
@@ -245,12 +262,15 @@ export function moveBody(
   const sz = dz / steps;
 
   for (let s = 0; s < steps; s++) {
+    let movedX = false;
+    let movedZ = false;
     // try X
     if (sx !== 0) {
       const nx = b.pos.x + sx;
       const hit = overlapsAt(hash, nx, b.pos.y, b.pos.z, b.radius, b.height, stepUp);
       if (!hit) {
         b.pos.x = nx;
+        movedX = true;
       } else if (b.grounded) {
         // check step-up onto low obstacle
         const top = hit.max.y;
@@ -260,6 +280,7 @@ export function moveBody(
           if (headClear) {
             b.pos.x = nx;
             b.pos.y = top + 0.005;
+            movedX = true;
           }
         }
       }
@@ -270,6 +291,7 @@ export function moveBody(
       const hit = overlapsAt(hash, b.pos.x, b.pos.y, nz, b.radius, b.height, stepUp);
       if (!hit) {
         b.pos.z = nz;
+        movedZ = true;
       } else if (b.grounded) {
         const top = hit.max.y;
         if (!hit.noStand && top - b.pos.y <= stepUp + 0.001) {
@@ -277,6 +299,33 @@ export function moveBody(
           if (headClear) {
             b.pos.z = nz;
             b.pos.y = top + 0.005;
+            movedZ = true;
+          }
+        }
+      }
+    }
+    // Engulfed escape: a leaf or vehicle rotated onto the body can leave its
+    // centre inside the obstacle disc, where every small step's destination
+    // is still inside and normal moves freeze. Accept a step that strictly
+    // increases clearance — the body crawls back out along the gradient
+    // instead of tunnelling through (deeper steps are never accepted).
+    if (!movedX && !movedZ && (sx !== 0 || sz !== 0)) {
+      const cur = clearanceAt(hash, b.pos.x, b.pos.y, b.pos.z, b.radius, b.height, stepUp);
+      if (cur < b.radius * b.radius) {
+        // Only along the intended motion (axis or diagonal): a step that
+        // gains clearance, never a sideways shove the walker did not ask for.
+        for (const [tx, tz] of [
+          [sx, 0],
+          [0, sz],
+          [sx, sz],
+        ] as const) {
+          if (!tx && !tz) continue;
+          const nx = b.pos.x + tx;
+          const nz = b.pos.z + tz;
+          if (clearanceAt(hash, nx, b.pos.y, nz, b.radius, b.height, stepUp) > cur) {
+            b.pos.x = nx;
+            b.pos.z = nz;
+            break;
           }
         }
       }

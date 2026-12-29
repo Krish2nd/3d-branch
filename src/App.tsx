@@ -288,6 +288,7 @@ export default function App() {
   const [mode, setModeState] = useState<Mode>("tp");
   const [sky, setSky] = useState<SkyTime>(last?.now ? last.session.sky : "day");
   const [rain, setRain] = useState(!!last?.now && last.session.rain);
+  const [rainbow, setRainbow] = useState(!!last?.now && last.session.rainbow === true);
   const [sound, setSound] = useState(false);
   const [chatOpen, setChatOpen] = useState(!!last?.now && last.session.chat);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -520,8 +521,8 @@ export default function App() {
   };
   const chatOpenRef = useRef(chatOpen);
   chatOpenRef.current = chatOpen;
-  const skyRef = useRef({ sky, rain });
-  skyRef.current = { sky, rain };
+  const skyRef = useRef({ sky, rain, rainbow });
+  skyRef.current = { sky, rain, rainbow };
   const actionsRef = useRef<Record<string, () => void>>({
     day: () => {},
     sound: () => {},
@@ -1967,7 +1968,7 @@ export default function App() {
         const old = envRT;
         envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
         scene.environment = envRT.texture;
-        applySky(skyRef.current.sky, skyRef.current.rain); // outdoor surfaces hold it themselves
+        applySky(skyRef.current.rainbow ? "rainbow" : skyRef.current.sky, skyRef.current.rain); // outdoor surfaces hold it themselves
         old.dispose();
         reflection.renew();
         renderer.shadowMap.needsUpdate = true;
@@ -2001,6 +2002,7 @@ export default function App() {
           seat: player.seat ? world.seats.indexOf(player.seat) : -1,
           sky: skyRef.current.sky,
           rain: skyRef.current.rain,
+          rainbow: skyRef.current.rainbow,
           sound: audio.enabled || wantSound,
           serving: world.serving,
           token: world.myToken,
@@ -2023,8 +2025,9 @@ export default function App() {
         world.restore(s);
         setServing(s.serving);
         setMyToken(s.token);
-        applySky(s.sky, s.rain);
+        applySky(s.rainbow ? "rainbow" : s.sky, s.rain);
         setSky(s.sky);
+        setRainbow(s.rainbow === true);
         setRain(s.rain);
         audio.setRain(s.rain);
         let [x, y, z] = s.pos;
@@ -2095,6 +2098,7 @@ export default function App() {
         setToast(null);
         applySky("day", false);
         setSky("day");
+        setRainbow(false);
         setRain(false);
         audio.setRain(false);
         switchMode("tp");
@@ -3270,11 +3274,20 @@ export default function App() {
     if (!g) return;
     setSky(time);
     setRain(rainy);
-    g.applySky(time, rainy);
+    // Rainbow is an effect layered over the base time of day (like rain):
+    // while it is on, the sky cycles the spectrum whatever the base mode.
+    g.applySky(rainbow ? "rainbow" : time, rainy);
     g.audio.setRain(rainy);
     g.vr.refreshMenu({ day: time === "day" ? "Go to sunset" : time === "sunset" ? "Go to night" : "Go to day" });
   };
   const toggleDay = () => setSkyTo(sky === "day" ? "sunset" : sky === "sunset" ? "night" : "day", rain);
+  const toggleRainbow = () => {
+    const g = G.current;
+    if (!g) return;
+    const on = !rainbow;
+    setRainbow(on);
+    g.applySky(on ? "rainbow" : sky, rain);
+  };
 
   const toggleSound = () => {
     const g = G.current;
@@ -4076,26 +4089,23 @@ export default function App() {
               )}
               {!sheetOpen && !driving && (
                 <div className="hud-actions absolute z-20">
-                  {/* 2x2 grid of equal 50px buttons (tap included): uniform 12px gaps
-                      in both states. When Interact hides, its slot collapses and
-                      Wave+Run glide via transforms so all three buttons nestle
-                      flush into the corner. */}
+                  {/* 2x2 grid of equal 50px buttons with uniform 12px gaps: Run sits
+                      in the inner top-left cell (diagonally opposite the corner,
+                      easiest thumb reach — it is used most), Wave top-right, Jump
+                      bottom-left. Interact fills the corner cell only while a tap
+                      would do something; hidden, the cell simply stays empty. */}
                   <div className="grid grid-cols-[50px_50px] items-end gap-3">
-                    <div className={`transition-transform duration-200 ${canInteract ? "" : compact ? "translate-x-[62px]" : "translate-x-[68px]"}`}>
-                      <TouchAction icon="wave" label="Wave" onPress={() => G.current?.wave()} />
-                    </div>
-                    <div className={`transition-transform duration-200 ${canInteract ? "" : compact ? "translate-y-[62px]" : "translate-y-[68px]"}`}>
-                      <TouchAction
-                        icon="run"
-                        label="Run"
-                        lit={running}
-                        onPress={() => {
-                          const on = !running;
-                          setRunning(on);
-                          if (G.current) G.current.joy.run = on;
-                        }}
-                      />
-                    </div>
+                    <TouchAction
+                      icon="run"
+                      label="Run"
+                      lit={running}
+                      onPress={() => {
+                        const on = !running;
+                        setRunning(on);
+                        if (G.current) G.current.joy.run = on;
+                      }}
+                    />
+                    <TouchAction icon="wave" label="Wave" onPress={() => G.current?.wave()} />
                     <TouchAction icon="jump" label="Jump" onPress={() => G.current?.keys.add("Space")} onRelease={() => G.current?.keys.delete("Space")} />
                     <div className={`flex justify-center transition-all duration-200 ${canInteract ? (compact ? "h-[50px]" : "h-[56px]") : "h-0"}`}>
                       <TouchAction
@@ -4119,7 +4129,9 @@ export default function App() {
               freezeNote={freezeNote}
               mode={mode}
               sky={sky}
+              rainbow={rainbow}
               rain={rain}
+              onRainbow={toggleRainbow}
               sound={sound}
               headset={!!vrAvail}
               onMode={(m) => {
@@ -4566,7 +4578,7 @@ export default function App() {
                 </div>
                 <div>
                   <dt>Time and weather</dt>
-                  <dd>{isTouchDevice ? "Day, sunset, night and rain are in the menu." : <><kbd>N</kbd> changes between day, sunset and night. Rain is in the menu.</>}</dd>
+                  <dd>{isTouchDevice ? "Day, sunset, night, rainbow and rain are in the menu." : <><kbd>N</kbd> changes between day, sunset and night. Rainbow and rain are separate on/off effects in the menu.</>}</dd>
                 </div>
                 <div>
                   <dt>Lifts and stairs</dt>

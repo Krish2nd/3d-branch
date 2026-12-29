@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { freeSpot, moveBody, resolveVertical, PersonalSpace, type PhysicsBody, type SpatialHash } from "./physics";
+import { clearanceAt, freeSpot, moveBody, overlapsAt, resolveVertical, PersonalSpace, type PhysicsBody, type SpatialHash } from "./physics";
 import type { Avatar, AvatarLibrary, ArmState } from "./avatar";
 import { CAST, FIRST_LOOK, type Look } from "./look";
 import type { Seat } from "./types";
@@ -33,6 +33,12 @@ export class Player {
   smoothEyeY = 1.6;
   walkCycle = 0;
   stepDistance = 0;
+  /** Seconds spent pushing without moving (see the anti-wedge sidestep in update). */
+  stillTime = 0;
+  stuckSide = 1;
+  /** Sidestep length; grows when the same spot keeps trapping us. */
+  stuckDist = 0.42;
+  stuckAnchor = new THREE.Vector3(1e9, 0, 1e9);
   onStep?: (run: boolean) => void;
   avatar: Avatar;
   body: PhysicsBody;
@@ -197,6 +203,68 @@ export class Player {
     this.grounded = this.body.grounded;
 
     const moved = Math.hypot(this.pos.x - beforeX, this.pos.z - beforeZ);
+    // Anti-wedge: pushing hard but going nowhere (a door-leaf pocket, a
+    // railing corner) must never last forever — step sideways to whichever
+    // side is clear, alternating sides each time.
+    if (this.grounded && ml > 0.1 && moved < 0.002) this.stillTime += dt;
+    else this.stillTime = 0;
+    if (this.stillTime > 0.8) {
+      this.stillTime = 0;
+      const homeX = this.pos.x;
+      const homeZ = this.pos.z;
+      this.stuckSide = -this.stuckSide;
+      // Trapped at the same place again: hop further each time.
+      this.stuckDist = this.pos.distanceTo(this.stuckAnchor) < 0.6 ? Math.min(this.stuckDist * 1.8, 1.4) : 0.42;
+      this.stuckAnchor.copy(this.pos);
+      const px = -mz;
+      const pz = mx;
+      const pl = Math.hypot(px, pz) || 1;
+      const ml2 = Math.hypot(mx, mz) || 1;
+      const d = this.stuckDist;
+      // Walk toward the nearby point with the most clearance (out of a leaf
+      // pocket, around a leaf tip), even against the held direction.
+      const gradientWalk = (): boolean => {
+        let best = clearanceAt(hash, this.pos.x, this.pos.y, this.pos.z, this.radius, this.height, 0.25);
+        let bx = 0;
+        let bz = 0;
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          const tx = this.pos.x + Math.cos(a) * d;
+          const tz = this.pos.z + Math.sin(a) * d;
+          const c = clearanceAt(hash, tx, this.pos.y, tz, this.radius, this.height, 0.25);
+          if (c > best) {
+            best = c;
+            bx = tx;
+            bz = tz;
+          }
+        }
+        if (bx === 0 && bz === 0) return false;
+        moveBody(hash, this.body, bx - this.pos.x, bz - this.pos.z, baseGround, { stepHeight: 0.25, snapDown: 0.38 });
+        resolveVertical(hash, this.body, dt, baseGround, { stepHeight: 0.25, snapDown: 0.38 });
+        return Math.hypot(this.pos.x - homeX, this.pos.z - homeZ) > 0.05;
+      };
+      // Repeatedly trapped at the same spot: clearance-seeking first, since
+      // sideways hops relative to the held direction just bounce back.
+      let escaped = d >= 1.0 ? gradientWalk() : false;
+      if (!escaped) {
+        const tries: [number, number][] = [
+          [(px / pl) * this.stuckSide * d, (pz / pl) * this.stuckSide * d],
+          [-(px / pl) * this.stuckSide * d, -(pz / pl) * this.stuckSide * d],
+          [(-mx / ml2) * d, (-mz / ml2) * d],
+        ];
+        for (const [ox, oz] of tries) {
+          if (overlapsAt(hash, this.pos.x + ox, this.pos.y, this.pos.z + oz, this.radius, this.height, 0.25)) continue;
+          const bx0 = this.pos.x;
+          const bz0 = this.pos.z;
+          moveBody(hash, this.body, ox, oz, baseGround, { stepHeight: 0.25, snapDown: 0.38 });
+          resolveVertical(hash, this.body, dt, baseGround, { stepHeight: 0.25, snapDown: 0.38 });
+          // A clear destination can still be unreachable (blocked lane) —
+          // only stop when we actually moved.
+          if (Math.hypot(this.pos.x - bx0, this.pos.z - bz0) > 0.05) break;
+        }
+        if (Math.hypot(this.pos.x - homeX, this.pos.z - homeZ) <= 0.05) gradientWalk();
+      }
+    }
     if (this.grounded && moved > 0.0005) {
       this.stepDistance += moved;
       const stride = input.run ? 1.05 : 0.65;

@@ -108,6 +108,7 @@ interface MenuProps {
   mode: ViewMode;
   sky: SkyTime;
   rain: boolean;
+  rainbow: boolean;
   sound: boolean;
   /** Announcements over the loudspeakers. */
   calls: boolean;
@@ -116,6 +117,7 @@ interface MenuProps {
   onMode: (m: ViewMode) => void;
   onSky: (t: SkyTime) => void;
   onRain: () => void;
+  onRainbow: () => void;
   onSound: () => void;
   /** Eva walks along with the visitor. */
   company: boolean;
@@ -198,19 +200,41 @@ export function MobileMenu(p: MenuProps) {
         </>
       )}
 
-      <div className="hud-seg mb-3 grid grid-cols-3" role="group" aria-label="Time of day">
-        {TIMES.map((t) => (
-          <button
-            key={t.time}
-            aria-pressed={p.sky === t.time}
-            onClick={() => p.onSky(t.time)}
-            className={`hud-seg-btn flex items-center justify-center gap-1.5 ${p.sky === t.time ? "is-on" : ""}`}
-          >
-            <Icon name={t.icon} solid={p.sky === t.time} className="h-5 w-5" />
-            {t.label}
-          </button>
-        ))}
+      <div className="mb-3 flex items-center gap-2">
+        <div className="hud-seg grid flex-1 grid-cols-3" role="group" aria-label="Time of day">
+          {TIMES.map((t) => (
+            <button
+              key={t.time}
+              aria-pressed={p.sky === t.time}
+              onClick={() => p.onSky(t.time)}
+              className={`hud-seg-btn flex items-center justify-center gap-1 ${p.sky === t.time ? "is-on" : ""}`}
+            >
+              <Icon name={t.icon} solid={p.sky === t.time} className="h-4 w-4" />
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={p.onRain}
+          aria-pressed={p.rain}
+          aria-label="Rain"
+          className={`hud-rain ${p.rain ? "is-on" : ""}`}
+        >
+          <Icon name="rain" solid={p.rain} className="h-4 w-4" />
+          Rain
+        </button>
       </div>
+
+      <button
+        type="button"
+        onClick={p.onRainbow}
+        aria-pressed={p.rainbow}
+        className={`hud-rainbow mb-3 flex w-full items-center justify-center gap-1.5 ${p.rainbow ? "is-on" : ""}`}
+      >
+        <Icon name="rainbow" solid={p.rainbow} className="h-5 w-5" />
+        Rainbow
+      </button>
 
       {!p.short && (
           <button onClick={p.onPractice} className="hud-hero mb-3 flex w-full items-center gap-3.5 p-3.5 text-left text-white">
@@ -244,14 +268,13 @@ export function MobileMenu(p: MenuProps) {
       </div>
 
       <div className="-mx-2">
-        <Switch icon="rain" label="Rain" on={p.rain} onClick={p.onRain} />
         <Switch icon={p.sound ? "sound" : "mute"} label="Sound and voice" on={p.sound} onClick={p.onSound} />
         <Switch icon="speaker" label="Announcements" on={p.calls && p.sound} onClick={p.onCalls} />
         <Switch icon="walk" label="Eva walks with me" on={p.company} onClick={p.onCompany} />
         <Row icon="home" label="Start over" note="From the front" onClick={p.onStartOver} />
         <Row icon="sliders" label="Help and settings" onClick={p.onHelp} />
       </div>
-      <div className="pt-3 text-center text-[11px] text-ink-2">Version R157</div>
+      <div className="pt-3 text-center text-[11px] text-ink-2">Version R158</div>
       {p.freezeNote && <div className="pb-3 text-center text-[11px] text-ink-2">{p.freezeNote}</div>}
     </div>
   );

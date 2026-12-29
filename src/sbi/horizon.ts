@@ -7,7 +7,7 @@ import { JETTY_Z, LIMIT, onRoad } from "./roads";
 import type { TreeSpot } from "./street";
 import type { Collider } from "./types";
 
-export type SkyTime = "day" | "sunset" | "night";
+export type SkyTime = "day" | "sunset" | "night" | "rainbow";
 
 /**
  * The world beyond the campus: a curved Earth that falls away to a true horizon,
@@ -52,6 +52,7 @@ const LOOKS: Record<SkyTime | "rain", Look> = {
   day: { sun: [42, 55, 36], zenith: 0x2f74c4, mid: 0x7fb4e6, haze: 0xcfe0ec, glow: 0xfff3d6, disc: 0xffffff, cloud: 0xffffff, shade: 0xa9bacb, cover: 0.47, fog: 0.00036, sea: 0x1f6f8c, hills: [0x8fa9be, 0xa9bfd0] },
   sunset: { sun: [-76, 11, 9], zenith: 0x2c4378, mid: 0xc98a86, haze: 0xf0b48a, glow: 0xff9a4a, disc: 0xfff0c8, cloud: 0xffc79a, shade: 0x7d6684, cover: 0.52, fog: 0.00042, sea: 0x3f5670, hills: [0x8a6f86, 0xb58a8c] },
   night: { sun: [-32, 44, -24], zenith: 0x050a18, mid: 0x0d1a33, haze: 0x243149, glow: 0x9fb8e8, disc: 0xf4f2e6, cloud: 0x27354f, shade: 0x121b2e, cover: 0.42, fog: 0.0005, sea: 0x0b1a2c, hills: [0x111b2e, 0x18243a] },
+  rainbow: { sun: [42, 55, 36], zenith: 0x3f8fd2, mid: 0x9fd0e8, haze: 0xd8ecf2, glow: 0xfff3d6, disc: 0xffffff, cloud: 0xffffff, shade: 0xa9bacb, cover: 0.47, fog: 0.00036, sea: 0x1f6f8c, hills: [0x8fa9be, 0xa9bfd0] },
   rain: { sun: [42, 55, 36], zenith: 0x6f7f8e, mid: 0x93a2ae, haze: 0xb3bfc7, glow: 0x9fa9b0, disc: 0xa8b2b8, cloud: 0xa7b1b9, shade: 0x68757f, cover: 0.86, fog: 0.0016, sea: 0x4b646f, hills: [0x97a5af, 0xa6b2ba] },
 };
 
@@ -138,6 +139,8 @@ export class Horizon {
   private bowFade = 0;
   private bowOn = false;
   private bowLastT = 0;
+  private mode: SkyTime = "day";
+  private raining = false;
   private readonly bridgeLights = new THREE.MeshLambertMaterial({ color: 0xe9e6da, emissive: 0xffd49a, emissiveIntensity: 0 });
   private readonly hillMats: THREE.MeshBasicMaterial[] = [];
   private readonly own: { dispose: () => void }[] = [];
@@ -192,6 +195,8 @@ export class Horizon {
 
   /** Applies a time of day and returns what the scene's own fog and sun should use. */
   set(time: SkyTime, rain: boolean): HorizonLook {
+    this.mode = time;
+    this.raining = rain;
     const base = LOOKS[time];
     this.planes.setTime(time, rain);
     const wet = LOOKS.rain;
@@ -234,6 +239,19 @@ export class Horizon {
   }
 
   update(t: number, eye: THREE.Vector3): void {
+    // Rainbow mode: the whole sky slowly cycles through the spectrum.
+    if (this.mode === "rainbow" && !this.raining) {
+      const h = (t * 0.025) % 1;
+      const c = new THREE.Color();
+      const put = (v: THREE.Vector3, hue: number, s: number, l: number) => {
+        c.setHSL(((hue % 1) + 1) % 1, s, l, THREE.LinearSRGBColorSpace);
+        v.set(c.r, c.g, c.b);
+      };
+      put(this.u.uZen.value, h, 0.62, 0.52);
+      put(this.u.uMid.value, h + 0.09, 0.58, 0.7);
+      put(this.u.uHaze.value, h + 0.18, 0.65, 0.84);
+      put(this.u.uGlow.value, h + 0.04, 0.75, 0.8);
+    }
     this.planes.update(Math.min(0.1, Math.max(0, t - this.u.uTime.value)), t, eye);
     this.u.uTime.value = t;
     this.rainU.uEye.value.copy(eye);

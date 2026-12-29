@@ -37,6 +37,8 @@ code stays the source of truth until the brief says otherwise.
 ## What's new
 
 Every update is written here, newest first.
+### 29 December 2026 (R158) — No more getting stuck at the staircase door, Rain joins the time row
+The avatar could wedge itself forever in the pocket between a fire door's leaf and its jamb (and on the stair railing corner) and simply stop responding to walking. It now sidesteps out on its own after a moment of pushing, crawls to clearer space if a leaf swings onto it, and repeated traps escalate to bigger escapes — entering and leaving the stairwell on both floors is clear again. Rain has moved up out of the bottom of the menu into a slim pill right beside Day/Sunset/Night in the Time-of-day row (fine rainfall inside deep-blue glass while it is on), so switching it never means scrolling down the menu; it still layers over any time of day. Rainbow likewise sits in that section as its own distinctly styled toggle over any base time. The walk/jump/wave/interact cluster has been pulled in from the screen corners, with Run moved to the inner corner diagonally opposite Interact for the easiest reach.
 ### 29 December 2026 (R157) — Stray stairwell rod removed
 A lone railing post stood in the middle of the half-landing between the two flights with no handrail attached to it. It has been taken out (along with a duplicate post doubled up at the top of the first flight); every remaining post now ends a real handrail.
 ### 29 December 2026 (R156) — The branch now updates itself while open
