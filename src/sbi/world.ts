@@ -722,7 +722,8 @@ export function buildWorld(events: BranchEvents): World {
   ] as [number, number, number, string][]) {
     b.box(m.steelDark, 0.04, 0.95, 0.04, px, py + 0.475, pz, { group: grp });
   }
-  flushSign(3.4, 1.3, mats.sign("FIRE STAIRCASE", "Emergency Exit • Ground Floor & First Floor", { bg: "#15803d", logo: false, fs: 0.68 }), -14.6, 2.2, -3.6, 1, 0, "GF");
+  flushSign(2.6, 1.1, mats.sign("FIRE STAIRCASE", "Emergency Exit • Ground Floor & First Floor", { bg: "#15803d", logo: false, fs: 0.68 }), -14.6, 3.05, -6.0, 1, 0, "GF");
+  flushSign(2.6, 1.1, mats.sign("FIRE STAIRCASE", "Emergency Exit • Ground Floor & First Floor", { bg: "#15803d", logo: false, fs: 0.68 }), -14.6, 8.15, -6.0, 1, 0, "FF");
 
   const balustrade = (axis: "x" | "z", fixed: number, a: number, len: number, y: number, group: string) => {
     const n = Math.max(2, Math.round(len / 1.2));

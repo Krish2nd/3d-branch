@@ -37,6 +37,8 @@ code stays the source of truth until the brief says otherwise.
 ## What's new
 
 Every update is written here, newest first.
+### 29 December 2026 (R155) — Fire Staircase sign refitted
+The big green FIRE STAIRCASE sign in the lift lobby was hanging too low (its bottom edge was at eye level) and off to one side of the door, partly floating past the end of the wall and into the walking path. It now sits flush on the wall directly above the staircase door on both floors, clear of the way.
 ### 29 December 2026 (R154) — Doors and walls are solid now
 Fixed the walk-through problems around doors, stairs and glass. Every door's collider now travels with its leaf, so a closed or half-open door genuinely blocks you and an open door is only passable where the leaf has actually cleared the way — no more slipping through a door at 55% open. The blue fire-staircase doors are proper hinged doors now: they are no longer triggered from across the room; you push them open at arm's reach, they swing into the stairwell, and they close behind you. The three emergency fire exits got the same push-to-open, self-closing treatment. The stairwell handrails (previously see-through to the collision system) are solid, so you can no longer drift through a railing between the ground and first floors, and the visitor's body radius was widened slightly so swinging hands no longer poke through cabin glass.
 ### 29 December 2026 (R153)
