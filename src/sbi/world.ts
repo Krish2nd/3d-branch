@@ -925,6 +925,8 @@ export function buildWorld(events: BranchEvents): World {
   selfKiosk(env, 19.53, 0, 4.85, WEST, "GF");
   passbookKiosk(env, 19.45, 0, 6.8, WEST, "GF");
   flushSign(4.6, 0.5, mats.sign("SELF-SERVICE ZONE", "Digital Kiosks • Passbook Update", { logo: true, fs: 0.72 }), 19.8, 3.1, 4.8, -1, 0, "GF");
+  framedAd("yono.jpg", 2.6, 1.15, 19.8, 2.12, 4.8, -1, 0, "GF");
+  framedAd("lakhpati.jpg", 2.0, 1.0, 19.8, 1.95, 1.95, -1, 0, "GF");
   // Awards gallery: Global Finance honours received by the Chairman in Bangkok, Oct 2026.
   framedAd("award-trophy.jpg", 1.2, 1.2, 19.8, 2.38, -4.38, -1, 0, "GF");
   framedAd("award-hero.jpg", 2.3, 1.53, 19.8, 2.38, -2.25, -1, 0, "GF");
@@ -963,6 +965,7 @@ export function buildWorld(events: BranchEvents): World {
   sofa(env, -18.6, 0, 5.2, EAST, "GF");
   coffeeTable(env, -17.2, 0, 3.9, "GF");
   flushSign(3.2, 0.5, mats.sign("PRIORITY LOUNGE", "Senior Citizens • Divyangjan • Expectant Mothers", { logo: true, fs: 0.68 }), -19.8, 3.15, 4.2, 1, 0, "GF");
+  framedAd("premier.jpg", 2.2, 1.0, -19.8, 1.85, 4.2, 1, 0, "GF");
 
   const noticeMat = new THREE.MeshStandardMaterial({ map: makeNoticeTexture(), roughness: 0.85 });
   // South of the water cooler, clear of the fire-stair door (z -6.4..-5.0):
@@ -1013,7 +1016,11 @@ export function buildWorld(events: BranchEvents): World {
   flushSign(1.7, 0.85, new THREE.MeshBasicMaterial({ map: lobbyBoard.tex }), 5.9, 2.05, -8.5, 0, 1, "GF", m.plasticDark);
   framedAd("home-loan.jpg", 1.7, 1.7, -3.3, 2.05, -8.5, 0, 1, "GF");
   framedAd("car-loan.jpg", 1.7, 1.7, 3.4, 2.05, -8.5, 0, 1, "GF");
-  framedAd("life.jpg", 0.85, 0.85, 11.2, 1.47, -8.5, 0, 1, "GF");
+  framedAd("gold-loan.jpg", 1.5, 1.5, 12, 1.95, 11.8, 0, -1, "GF");
+  framedAd("debit-card.jpg", 2.4, 1.1, -12, 1.95, 11.8, 0, -1, "GF");
+  framedAd("savings-yono.jpg", 1.7, 0.57, 11.2, 1.46, -8.5, 0, 1, "GF");
+  framedAd("ckyc.jpg", 2.05, 0.935, 9.12, 1.38, -8.5, 0, 1, "GF");
+  framedAd("pm-vidyalakshmi.jpg", 2.2, 1.0, 14.05, 1.38, -8.5, 0, 1, "GF");
 
   // Service pods
   const podDefs: [number, number, string, string][] = [
@@ -1145,6 +1152,10 @@ export function buildWorld(events: BranchEvents): World {
   flushSign(2.4, 0.4, mats.sign("RELATIONSHIP MANAGERS", undefined, { logo: false, fs: 0.68 }), 1.7, 8.15, -8.54, 0, -1, "FF");
   flushSign(2.6, 0.44, mats.sign("BRANCH MANAGER", "By Appointment", { logo: false, fs: 0.72 }), 12.0, 8.15, -8.54, 0, -1, "FF");
   flushSign(2.4, 0.42, mats.sign("STAFF OPERATIONS", undefined, { logo: false, fs: 0.68 }), 18.9, 7.85, -8.5, 0, -1, "FF");
+  framedAd("mods.jpg", 2.4, 1.1, -6.15, 6.62, -8.54, 0, 1, "FF");
+  framedAd("nri-deposits.jpg", 2.4, 1.1, 3.9, 6.62, -8.54, 0, 1, "FF");
+  framedAd("home-loan-festive.jpg", 2.4, 1.1, 9.05, 6.62, -8.54, 0, 1, "FF");
+  framedAd("msme.jpg", 2.4, 1.1, 15.45, 6.62, -8.54, 0, 1, "FF");
 
   wallRunX(6.7, -19.8, -9.0, 5.1, 8.95, 0.2, [
     { at: -18.1, w: 1.05, h: 2.2 },
@@ -1225,6 +1236,7 @@ export function buildWorld(events: BranchEvents): World {
   printerMFP(env, 19.36, 5.1, -3.4, WEST, "FF");
   printerMFP(env, 19.36, 5.1, -1.8, WEST, "FF");
   flushSign(2.6, 0.45, mats.sign("PRINT / SCAN / XEROX", undefined, { logo: false, fs: 0.72 }), 19.8, 6.9, -2.6, -1, 0, "FF");
+  framedAd("forex.jpg", 2.5, 1.41, 8.4, 8.12, 11.8, 0, -1, "FF");
 
   const sitters: Place[] = [0, 4, 8, 11].map((i) => loungeSeats[i]).filter(Boolean).map((s) => ({ ...s, y: 0 }));
   const welcome = buildEntrance(env, mats, root);

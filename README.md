@@ -37,6 +37,8 @@ code stays the source of truth until the brief says otherwise.
 ## What's new
 
 Every update is written here, newest first.
+### 29 December 2026 (R152)
+Both floors are dressed with real, official SBI product creatives — core SBI only, no subsidiaries (the SBI Life poster came down). Ground floor: savings-account opening and CKYC above the YONO desk, PM-Vidyalakshmi education loan at the loans desk, the YONO banner over the self-service kiosks, Har Ghar Lakhpati RD by the investment advisory side, SBI Premier at the priority lounge, and Gold Loan + World Debit Card posters flanking the entrance. First floor: MODS term deposits at the Wealth RM cabin, NRE non-callable deposits at the NRI RM cabin, festive Home Loans at the Home Loan RM cabin, digital MSME loans at the credit office, and the SBI Forex Card banner over the foreign exchange desk.
 ### 29 December 2026 (R151)
 The emptied back wall wears SBI adverts again — framed Home Loan and Car Loan posters where the security screens hung, an SBI Life poster by the insurance desk, and the vault-door track trimmed to just past the door. On the east wall behind the counters sits the new awards gallery: the Global Finance Best Bank Award 2026 trophy, Chairman Shri Challa Sreenivasulu Setty receiving the World's Best Consumer Bank honours in Bangkok, and his portrait.
 
