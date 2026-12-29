@@ -37,6 +37,8 @@ code stays the source of truth until the brief says otherwise.
 ## What's new
 
 Every update is written here, newest first.
+### 29 December 2026 (R151)
+The emptied back wall wears SBI adverts again — framed Home Loan and Car Loan posters where the security screens hung, an SBI Life poster by the insurance desk, and the vault-door track trimmed to just past the door. On the east wall behind the counters sits the new awards gallery: the Global Finance Best Bank Award 2026 trophy, Chairman Shri Challa Sreenivasulu Setty receiving the World's Best Consumer Bank honours in Bangkok, and his portrait.
 
 ### 29 December 2026 (R150) — Sentinel and CCTV screens removed
 

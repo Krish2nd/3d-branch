@@ -222,6 +222,16 @@ export function buildWorld(events: BranchEvents): World {
     wallSign(env, w, h, mat, wx + ux * 0.044, wy, wz + uz * 0.044, Math.atan2(ux, uz), group, backingMat);
   };
 
+  /** Framed picture advert: stepped wood/steel frame plates, image proud of the wall. */
+  const framedAd = (file: string, w: number, h: number, x: number, y: number, z: number, nx: number, nz: number, group: string) => {
+    const tex = new THREE.TextureLoader().load(new URL("./art/ads/" + file, document.baseURI).href);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    flushSign(w + 0.2, h + 0.2, m.woodDark, x, y, z, nx, nz, group, m.woodDark);
+    flushSign(w + 0.1, h + 0.1, m.steelDark, x + nx * 0.03, y, z + nz * 0.03, nx, nz, group, m.steelDark);
+    flushSign(w, h, new THREE.MeshBasicMaterial({ map: tex }), x + nx * 0.06, y, z + nz * 0.06, nx, nz, group, m.steelDark);
+  };
+
   const keyReader = (wx: number, wz: number, nx: number, nz: number, y: number, grp: string) => {
     const p = new Placer(env, wx + nx * 0.032, y, wz + nz * 0.032, Math.atan2(nx, nz), grp);
     p.box(m.plasticDark, 0.11, 0.17, 0.05, 0, 0, 0);
@@ -287,7 +297,7 @@ export function buildWorld(events: BranchEvents): World {
         if ((ob as THREE.Mesh).isMesh) reg.push(ob);
       });
       root.add(pvg);
-      b.box(m.steelDark, 3.6, 0.12, 0.2, o.at + 0.75, o.y + o.h + 0.12, o.fixed + 0.02, { group: "GF" });
+      b.box(m.steelDark, 2.0, 0.12, 0.2, o.at + 0.05, o.y + o.h + 0.12, o.fixed + 0.02, { group: "GF" });
       apply = (t) => {
         pvg.position.x = cx + t * 1.78;
       };
@@ -915,6 +925,11 @@ export function buildWorld(events: BranchEvents): World {
   selfKiosk(env, 19.53, 0, 4.85, WEST, "GF");
   passbookKiosk(env, 19.45, 0, 6.8, WEST, "GF");
   flushSign(4.6, 0.5, mats.sign("SELF-SERVICE ZONE", "Digital Kiosks • Passbook Update", { logo: true, fs: 0.72 }), 19.8, 3.1, 4.8, -1, 0, "GF");
+  // Awards gallery: Global Finance honours received by the Chairman in Bangkok, Oct 2026.
+  framedAd("award-trophy.jpg", 1.2, 1.2, 19.8, 2.38, -4.38, -1, 0, "GF");
+  framedAd("award-hero.jpg", 2.3, 1.53, 19.8, 2.38, -2.25, -1, 0, "GF");
+  framedAd("chairman.jpg", 1.2, 1.2, 19.8, 2.38, -0.13, -1, 0, "GF");
+  flushSign(2.5, 0.44, mats.sign("WORLD'S BEST CONSUMER BANK 2026", "Global Finance Awards · Bangkok · October 2026", { logo: true, fs: 0.7 }), 19.8, 1.26, -2.25, -1, 0, "GF", m.steelDark);
 
   // ---------------- Lobby ----------------
   for (const sx of [-0.95, 0.95]) {
@@ -996,6 +1011,9 @@ export function buildWorld(events: BranchEvents): World {
 
   const lobbyBoard = makeTickerCanvas(1024, 512);
   flushSign(1.7, 0.85, new THREE.MeshBasicMaterial({ map: lobbyBoard.tex }), 5.9, 2.05, -8.5, 0, 1, "GF", m.plasticDark);
+  framedAd("home-loan.jpg", 1.7, 1.7, -3.3, 2.05, -8.5, 0, 1, "GF");
+  framedAd("car-loan.jpg", 1.7, 1.7, 3.4, 2.05, -8.5, 0, 1, "GF");
+  framedAd("life.jpg", 0.85, 0.85, 11.2, 1.47, -8.5, 0, 1, "GF");
 
   // Service pods
   const podDefs: [number, number, string, string][] = [
@@ -1324,6 +1342,7 @@ export function buildWorld(events: BranchEvents): World {
   hs("acc_open", "Account Opening", [8.6, 0, -0.8], [8.6, 1.3, -3.4], "Account Opening Desk", "Savings, current, Jan Dhan, senior citizen and NRI accounts — keep PAN & Aadhaar handy.", "info");
   hs("loan", "Loan Desk", [12.6, 0, -0.8], [12.6, 1.3, -3.4], "Loans Desk", "Home loans, personal loans, gold loans, education and MSME credit — eligibility and documentation guidance.", "info");
   hs("cservice", "Customer Service", [8.6, 0, 4.4], [8.6, 1.3, 1.8], "Customer Service Desk", "Enquiries, account maintenance, nominee updates and grievance redressal.", "info");
+  hs("awards", "Awards Gallery", [15.2, 0, -2.25], [19.8, 2.3, -2.25], "Global Finance Awards 2026", "SBI was honoured by Global Finance of New York as the World's Best Consumer Bank 2026 — for the second year running — and Best Bank in India 2026 for the fifth year in a row. Chairman Shri Challa Sreenivasulu Setty received the awards at the ceremony in Bangkok in October 2026, on the sidelines of the IMF Annual Meeting.");
   hs("insur", "Insurance & Investment", [12.6, 0, 4.4], [12.6, 1.3, 1.8], "Insurance & Investment Advisory", "SBI Life plans, health cover, mutual fund SIPs and certified wealth advice.", "info");
   hs("vault", "Vault / Lockers", [0, 0, -6.9], [0, 1.6, -8.6], "Locker & Strong Room Vault", "Heavy armored vault door protecting safe-deposit lockers. Restricted — guided tour grants permission.", "info", "vault");
   hs("staff_cash", "Staff Cash Office", [7.4, 0, -6.8], [7.4, 1.4, -8.6], "Staff Cash Office (Staff Only)", "Cash counting, workstations and print zone. Restricted to staff; guided tour grants access.", "info", "staff");

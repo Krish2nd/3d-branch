@@ -928,6 +928,10 @@ export class Guide {
       text = "The insurance and investment desk is in the hall. They explain life and health cover and monthly plans. Remember that funds can lose value, so take your time.";
       hotspotId = "insur";
       topic = "Insurance & investments";
+    } else if (has("award", "chairman", "best bank", "global finance")) {
+      text = "Behind the counters on the east wall is our awards gallery. In October 2026, Chairman Shri Challa Sreenivasulu Setty received the Global Finance World's Best Consumer Bank award in Bangkok — the second year in a row — along with Best Bank in India for the fifth year running. Let me take you there.";
+      hotspotId = "awards";
+      topic = "Awards";
     } else if (has("security", "cctv", "camera", "safe")) {
       text = "There is a security arch at the door, a guard, cameras on both floors and a strong room. But your best protection is your own. Never tell anyone your PIN or OTP, not even bank staff.";
       hotspotId = "lobby";
