@@ -2777,7 +2777,8 @@ export default function App() {
             const tHit2 = raycastColliders(world.spatial, headPos, camera.position, 0.2);
             if (tHit2 < 1) {
               camPosTmp.lerpVectors(headPos, camera.position, Math.max(0.08, tHit2));
-              camera.position.lerp(camPosTmp, 1 - Math.exp(-dt * 18));
+              if (car) camera.position.copy(camPosTmp);
+              else camera.position.lerp(camPosTmp, 1 - Math.exp(-dt * 18));
             }
           }
           if (car) car.body.enabled = true;
