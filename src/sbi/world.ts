@@ -717,8 +717,8 @@ export function buildWorld(events: BranchEvents): World {
   b.solid(-17.3, 0.8, -8.94, 0.3, 5.3, 4.7, "stair railing");
   b.solid(-19.62, 0.8, -8.94, 0.3, 5.3, 4.7, "stair railing");
   for (const [px, pz, py, grp] of [
-    [-17.3, -6.7, 0, "GF"], [-17.3, -8.94, 1.2, "GF"], [-17.3, -11.18, 2.55, "GF"], [-17.3, -13.4, 2.55, "GF"],
-    [-17.3, -11.18, 2.55, "FF"], [-17.3, -8.94, 3.75, "FF"], [-17.3, -6.7, 5.1, "FF"],
+    [-17.3, -6.7, 0, "GF"], [-17.3, -8.94, 1.2, "GF"], [-17.3, -11.18, 2.55, "GF"],
+    [-17.3, -8.94, 3.75, "FF"], [-17.3, -6.7, 5.1, "FF"],
   ] as [number, number, number, string][]) {
     b.box(m.steelDark, 0.04, 0.95, 0.04, px, py + 0.475, pz, { group: grp });
   }
