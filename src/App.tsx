@@ -2200,17 +2200,33 @@ export default function App() {
       // were smooth.
       let camY = 0;
       let boom = 0;
-      let onStair = 0;
-      // The staircase as a smooth slope: on the stairs the camera glides up
-      // a virtual ramp while the body steps over the real treads, so the
-      // scene stays steady and only the person moves. The south strips at
-      // each flight's foot are flat (GF level on A, FF level on B), the
-      // half landing is flat at 2.55. Null off the stairs, and whenever the
-      // slope is not where the body actually is.
-      const stairRamp = (px: number, py: number, pz: number): number | null => {
+      let avatarVisY = 0;
+      let slopeActive = false;
+      // The person's smooth height on the stairs: a slope through the tread
+      // centres — blended flat at each flight's foot and into the landing —
+      // so the body glides up instead of popping 15 cm on every tread. That
+      // pop is what kept shaking everything else. Feet stay within ~7 cm of
+      // the tread under them, hidden by the walk cycle. Null off the stairs,
+      // and whenever the slope is not where the body actually is.
+      const stairSlopeY = (px: number, py: number, pz: number): number | null => {
         if (px < -19.8 || px > -14.8 || pz > -4.9 || pz < -14.4) return null;
-        const up = Math.max(0, Math.min(1, (-6.7 - pz) / 4.48));
-        const h = pz <= -11.18 ? 2.55 : pz > -6.7 ? (py < 2.55 ? 0 : 5.1) : px < -17.3 ? up * 2.55 : 5.1 - up * 2.55;
+        const ss = (t: number) => {
+          const u = Math.max(0, Math.min(1, t));
+          return u * u * (3 - 2 * u);
+        };
+        const rise = 0.15 / 0.28; // tread centre to tread centre
+        let h: number;
+        if (pz <= -11.18) h = 2.55;
+        else if (pz > -6.7) h = py < 2.55 ? (pz > -6.42 ? 0 : 0.075 * ss((-6.42 - pz) / 0.28)) : 5.1; // rise half a tread early: the leading foot is already up
+        else if (px < -17.3) {
+          h = (-6.7 - pz) * rise + 0.075;
+          if (pz > -6.98) h = h * (1 - ss((pz + 6.98) / 0.28)) + 0.075 * ss((pz + 6.98) / 0.28);
+          else if (pz < -10.9) h += (2.55 - h) * ss((-10.9 - pz) / 0.28);
+        } else {
+          h = 2.55 + (pz + 11.18) * rise + 0.075;
+          if (pz < -10.9) h = 2.55 + (h - 2.55) * ss((pz + 11.18) / 0.28);
+          else if (pz > -6.98) h += (5.1 - h) * ss((pz + 6.98) / 0.28);
+        }
         return Math.abs(h - py) < 0.4 ? h : null;
       };
       // Facing the help screen from a distance that fits it to the current window
@@ -2737,14 +2753,17 @@ export default function App() {
         // Advance uploads' animations and keep their colliders in step.
         assets.update(dt);
         const p = player.pos;
+        // Smooth the person's own height on the stairs (see stairSlopeY);
+        // the camera below then follows an already glide-steady body.
+        const slopeY = drive.car || player.seat ? null : stairSlopeY(p.x, p.y, p.z);
+        slopeActive = slopeY !== null;
+        avatarVisY = slopeY ?? p.y;
+        if (slopeActive) player.avatar.group.position.y = avatarVisY;
         // Camera poses (skipped while immersive — headset pose / gyro owns the camera)
         if (!vr.active) {
         if (curMode === "fp") {
           if (drive.car) camPosTmp.set(-0.36, 1.18, 0).applyEuler(carTurn.set(drive.pitch, drive.yaw, drive.roll, "YXZ")).add(p);
-          else {
-            const eyeRamp = player.seat ? null : stairRamp(p.x, p.y, p.z);
-            camPosTmp.set(p.x, eyeRamp === null ? player.smoothEyeY : eyeRamp + 1.6, p.z);
-          }
+          else camPosTmp.set(p.x, slopeActive ? avatarVisY + player.eye : player.smoothEyeY, p.z);
           camera.position.copy(camPosTmp);
           if (blend >= 1) {
             camera.rotation.set(player.pitch, player.yaw, 0, "YXZ");
@@ -2756,35 +2775,21 @@ export default function App() {
           const fx = -Math.sin(player.yaw),
             fz = -Math.cos(player.yaw);
           const car = drive.car;
-          const mirror = mirrorRef.current;
-          const ramp = car || mirror !== null || player.seat ? null : stairRamp(p.x, p.y, p.z);
-          onStair += ((ramp === null ? 0 : 1) - onStair) * (1 - Math.exp(-dt * 3));
-          const goalY = ramp ?? p.y;
           const prevCamY = camY;
-          camY = car || Math.abs(goalY - camY) > 0.8 ? goalY : camY + (goalY - camY) * (1 - Math.exp(-dt * (ramp === null ? 7 : 12)));
-          if (car || Math.abs(p.y - prevCamY) > 0.8) boom = 0;
+          const bodyY = car || player.seat ? p.y : avatarVisY;
+          camY = car || Math.abs(bodyY - camY) > 0.8 ? bodyY : camY + (bodyY - camY) * (1 - Math.exp(-dt * 7));
+          if (car || Math.abs(bodyY - prevCamY) > 0.8) boom = 0;
           headPos.set(p.x, camY + (car ? 1.9 : player.seat ? 1.42 : 1.55), p.z);
-          let back = tpDistRef.current * (car ? 1.15 + car.half * 0.2 : 1);
-          if (!car && mirror === null) back += (Math.min(2.4, back) - back) * onStair;
+          const mirror = mirrorRef.current;
+          const back = tpDistRef.current * (car ? 1.15 + car.half * 0.2 : 1);
           if (mirror === null) desPos.set(headPos.x - fx * back, headPos.y + (car ? 0.75 : 1.05) - player.pitch * 3.0, headPos.z - fz * back);
           else {
             const d = camera.aspect < 0.8 ? 4.6 : 2.7;
             desPos.set(headPos.x - Math.sin(mirror) * d, headPos.y - 0.15, headPos.z - Math.cos(mirror) * d);
           }
           desPos.y = Math.max(desPos.y, camY + 0.45);
-          if (!car && mirror === null && ramp !== null) {
-            // Keep the desired camera inside the stairwell volume — clear
-            // of the north wall face (-13.6) and the west railing (-19.62)
-            // — so the smoothed boom never fights the raycast there, and
-            // the tread/rail edges stop pumping the camera in and out.
-            desPos.x += (Math.max(-19.23, Math.min(-15.1, desPos.x)) - desPos.x) * onStair;
-            desPos.z += (Math.max(-13.35, Math.min(-4.9, desPos.z)) - desPos.z) * onStair;
-          }
           if (car) car.body.enabled = false;
-          let tHit = raycastColliders(world.spatial, headPos, desPos, 0.24);
-          // Fully on the ramp the bounded desired point is trusted as-is;
-          // blend to that as onStair rises instead of snapping.
-          if (!car && mirror === null) tHit = onStair > 0.99 ? 1 : tHit + (1 - tHit) * onStair;
+          const tHit = raycastColliders(world.spatial, headPos, desPos, 0.24);
           // Pull in quickly past an obstacle, ease back out slowly: stair
           // edges used to pump the camera in and out on every step.
           let along = Math.max(0.1, tHit);
