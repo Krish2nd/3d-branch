@@ -37,6 +37,8 @@ code stays the source of truth until the brief says otherwise.
 ## What's new
 
 Every update is written here, newest first.
+### 29 December 2026 (R169) — Sky patchiness traced and fixed at the root
+The patchy sky was not from the recent car work — neither the R165 import nor the R166 POV fix touched a single sky line (verified in git). Tracing blame, the warped-puffs cloud shader was swapped in during commit 0f252a4 on 25 December, hours before the R20 supercars landed; its domain warp and stretched wisp layer are what smear clouds into streaky patches. That one cloud block is now restored to the calm two-deck version that preceded it — the rest of the sky shader is byte-identical to before, clouds still drift, and sunset/night/rain coverage is unchanged.
 ### 29 December 2026 (R168) — R167 sky rolled back
 The rebuilt sky in R167 looked worse, so it is rolled back wholesale: the sky shader and day colours return exactly to the R166 version. Everything else from R167 onward is untouched.
 ### 29 December 2026 (R167) — Sky rebuilt: smooth gradient, drifting dry clouds

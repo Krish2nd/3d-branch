@@ -513,28 +513,20 @@ void main(){
   }
   float disc = smoothstep(0.99925,0.99955,s);
   c = mix(c, uDisc, disc*step(0.01,uDisc.r)); c += uDisc*disc*0.4;
-  // Puffy clouds: warped noise for cauliflower tops, finer detail on the edges,
-  // shaded on the side away from the sun with a soft bright rim.
+  // Two cloud decks flattened towards the horizon by perspective.
+  // (The warped-puffs version swapped in during 0f252a4, just before the
+  // R20 supercars landed, streaked and patched — this is the calm original.)
   if(y>0.004){
-    vec2 p = d.xz/(y+0.11);
-    vec2 wind = vec2(uTime*0.007, uTime*0.0015);
-    vec2 warp = vec2(
-      fbm(p*0.32 + wind*0.7),
-      fbm(p*0.32 + vec2(9.2,3.7) - wind*0.5)
-    );
-    float puffs = fbm(p*0.78 + (warp-0.5)*0.85 + wind);
-    vec2 sunDir = normalize(uSun.xz + vec2(0.0013,0.0013));
-    float puffsSun = fbm(p*0.78 + (warp-0.5)*0.85 + wind + sunDir*0.3);
-    float shapeN = puffs;
-    float body = smoothstep(0.98-uCover, 1.32-uCover, shapeN);
-    float lit = clamp(0.58 + (puffs-puffsSun)*3.1, 0.0, 1.0);
-    vec3 cc = mix(uShade,uCloud,lit) + uGlow*pow(s,8.0)*0.22*low;
-    float rim = body*(1.0-body)*4.0;
-    cc += uGlow*rim*0.10*(1.0-uNight*0.7);
-    float wisps = smoothstep(0.6,0.94,fbm(vec2(p.x*0.22 + uTime*0.0025, p.y*1.35) + 4.7));
-    float dens = clamp(body + wisps*0.22*(1.0-body), 0.0, 1.0);
-    float fade = smoothstep(0.004,0.15,y);
-    c = mix(c, cc, dens*fade*0.94);
+    vec2 p = d.xz/(y+0.09);
+    float n = fbm(p*0.95 + vec2(uTime*0.006,0.0));
+    float n2 = fbm(p*0.95 + uSun.xz*0.22 + vec2(uTime*0.006,0.0));
+    float dens = smoothstep(1.0-uCover, 1.0-uCover+0.26, n);
+    float lit = clamp(0.62+(n-n2)*2.6,0.0,1.0);
+    vec3 cc = mix(uShade,uCloud,lit) + uGlow*pow(s,8.0)*0.25*low;
+    float fade = smoothstep(0.004,0.16,y);
+    c = mix(c, cc, dens*fade*0.92);
+    float ci = fbm(vec2(p.x*0.28+uTime*0.002,p.y*1.5)+11.0);
+    c = mix(c, uCloud, smoothstep(0.52,0.85,ci)*0.34*fade*(1.0-dens));
   }
   c = mix(uHaze, c, smoothstep(-0.002,0.035,y));
   c += (h21(gl_FragCoord.xy)-0.5)/255.0;
