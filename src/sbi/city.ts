@@ -325,6 +325,7 @@ export function buildCity(mats: MaterialLib): CitySystem {
     [4, -26.8, -3.7], // Lamborghini Estoque
     [5, -26.4, 3.8], // Ferrari F40
     [6, -30, 17.5], // Lamborghini Urus on the deck — the bay opposite the SUV stays clear for its exit
+    [7, -26.4, 0.05], // Lamborghini Revuelto SV, between Estoque and F40
   ];
   const luxuryCars: Vehicle[] = luxSlots.map(([specIdx, x, z]) => {
     const spec = LUX_SPECS[specIdx];

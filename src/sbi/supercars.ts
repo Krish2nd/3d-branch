@@ -107,6 +107,17 @@ export const LUX_SPECS: LuxSpec[] = [
     steerSide: 1,
     blurb: ["The super-SUV: five doors, supercar pace.", "सुपर-SUV: पाँच दरवाज़े, सुपरकार की रफ़्तार।", "सुपर-SUV: पाच दारे, सुपरकारचा वेग."],
   },
+  {
+    // Procedural Revuelto SV replica by alvarodesigns34 (github.com/alvarodesigns34/lamborghini-revuelto),
+    // turned 180° in the file so it faces +z like the rest; seat/wheel measured from its geometry.
+    name: "Lamborghini Revuelto SV", paint: 0x17181c, top: 72, accel: 11.5,
+    length: 4.94, width: 2.05, wheelbase: 2.78, wheelR: 0.34,
+    hoodH: 0.78, roofRise: 0.42, cabinX: 0.5, cabinLen: 1.95, spoiler: true,
+    file: "revuelto-sv.glb", paintTest: "Paint_Obsidian_Black",
+    seat: { y: -0.33, z: -0.14, wheel: [0.69, 0.38], wheelR: 0.18 },
+    steerSide: 1,
+    blurb: ["The SV: the V12 hybrid widemouth, turned up.", "SV: V12 हाइब्रिड, और तीखा।", "SV: V12 हायब्रिड, अधिक तिखट."],
+  },
 ];
 
 /** Colours the Tesla-style panel cycles the paint through. */

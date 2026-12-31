@@ -37,6 +37,8 @@ code stays the source of truth until the brief says otherwise.
 ## What's new
 
 Every update is written here, newest first.
+### 29 December 2026 (R165) — Lamborghini Revuelto SV joins the west car park
+A second Revuelto takes a bay in the west car park, between the Estoque and the F40: the Revuelto SV, a procedural replica by alvarodesigns34 (github.com/alvarodesigns34/lamborghini-revuelto), turned to face the same way as the rest of the fleet with its seat and steering wheel measured from its own geometry. It arrives in Obsidian black with Rosso SV accents; repainting recolours the black paint and leaves the red accents alone. Like the other luxury models it loads one at a time after the street cars, with the hand-drawn profile car standing in until it arrives.
 ### 29 December 2026 (R164) — R163 ramp rolled back; the person glides up the stairs
 R163 steadied the camera on a virtual ramp, but the visitor's body still popped 15 cm on every tread — now visibly bouncing against the steady camera, which felt worse. That change is rolled back. Instead, the person themselves now glides: on the stairs the body's height follows a smooth slope through the tread centres (easing flat at each flight's foot and into the half landing), so there is no per-tread pop for anything to react to, and the camera simply follows the already-steady body. Feet stay within about 7 cm of the tread under them, hidden by the walk cycle. The POV eye height rides the same smooth height on the stairs. Cars, mirror view and sitting are unchanged.
 ### 29 December 2026 (R163) — Staircase camera rides a smooth ramp
