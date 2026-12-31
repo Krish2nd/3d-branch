@@ -49,7 +49,7 @@ interface Look {
 }
 
 const LOOKS: Record<SkyTime | "rain", Look> = {
-  day: { sun: [42, 55, 36], zenith: 0x2b6ac0, mid: 0x86bce8, haze: 0xd7e6f0, glow: 0xfff3d6, disc: 0xffffff, cloud: 0xffffff, shade: 0xa9bdce, cover: 0.44, fog: 0.00036, sea: 0x1f6f8c, hills: [0x8fa9be, 0xa9bfd0] },
+  day: { sun: [42, 55, 36], zenith: 0x2f74c4, mid: 0x7fb4e6, haze: 0xcfe0ec, glow: 0xfff3d6, disc: 0xffffff, cloud: 0xffffff, shade: 0xa9bacb, cover: 0.47, fog: 0.00036, sea: 0x1f6f8c, hills: [0x8fa9be, 0xa9bfd0] },
   sunset: { sun: [-76, 11, 9], zenith: 0x2c4378, mid: 0xc98a86, haze: 0xf0b48a, glow: 0xff9a4a, disc: 0xfff0c8, cloud: 0xffc79a, shade: 0x7d6684, cover: 0.52, fog: 0.00042, sea: 0x3f5670, hills: [0x8a6f86, 0xb58a8c] },
   night: { sun: [-32, 44, -24], zenith: 0x050a18, mid: 0x0d1a33, haze: 0x243149, glow: 0x9fb8e8, disc: 0xf4f2e6, cloud: 0x27354f, shade: 0x121b2e, cover: 0.42, fog: 0.0005, sea: 0x0b1a2c, hills: [0x111b2e, 0x18243a] },
   rain: { sun: [42, 55, 36], zenith: 0x6f7f8e, mid: 0x93a2ae, haze: 0xb3bfc7, glow: 0x9fa9b0, disc: 0xa8b2b8, cloud: 0xa7b1b9, shade: 0x68757f, cover: 0.86, fog: 0.0016, sea: 0x4b646f, hills: [0x97a5af, 0xa6b2ba] },
@@ -499,11 +499,11 @@ uniform vec3 uSun,uZen,uMid,uHaze,uGlow,uDisc,uCloud,uShade; uniform float uTime
 ${NOISE_GLSL}
 void main(){
   vec3 d = normalize(vDir); float y = d.y, up = max(y,0.0);
-  vec3 c = mix(uHaze, uMid, 1.0-exp(-up*6.0));
-  c = mix(c, uZen, 1.0-exp(-max(up-0.03,0.0)*2.6));
+  vec3 c = mix(uHaze, uMid, 1.0-exp(-up*7.0));
+  c = mix(c, uZen, 1.0-exp(-max(up-0.04,0.0)*2.3));
   float s = max(dot(d,uSun),0.0);
   float low = 1.0-smoothstep(0.0,0.45,uSun.y);
-  c += uGlow*(pow(s,6.0)*0.08 + pow(s,60.0)*0.20 + pow(s,700.0)*0.5)*(1.0+low*1.1)*(1.0-0.8*step(0.9,uNight));
+  c += uGlow*(pow(s,5.0)*0.10 + pow(s,40.0)*0.22)*(1.0+low*1.2)*(1.0-0.8*step(0.9,uNight));
   // Stars and the moon
   if(uNight>0.9 && y>0.02){
     vec2 g = vec2(atan(d.z,d.x)*95.0, asin(d.y)*110.0); vec2 id=floor(g);
@@ -511,38 +511,33 @@ void main(){
     float tw=0.7+0.3*sin(uTime*(1.0+r*3.0)+r*40.0);
     c += vec3(0.85,0.9,1.0)*smoothstep(0.13,0.0,length(o))*step(0.93,r)*tw*smoothstep(0.02,0.35,y)*(1.0-uWet);
   }
-  float disc = smoothstep(0.99965,0.99988,s);
-  c = mix(c, uDisc, disc*step(0.01,uDisc.r)); c += uDisc*disc*0.35;
-  // Dry fair-weather clouds: large soft puffs with eroded edges, shaded on
-  // the side away from the sun, drifting on the wind; high wisps ride a
-  // faster layer above them. The projection denominator is kept soft so
-  // nothing stretches into streaks at the horizon, and the clouds dissolve
-  // into the haze well above it instead of ending in a cut line.
-  if(y>0.01){
-    vec2 p = d.xz/(y+0.22);
-    vec2 wind = vec2(uTime*0.025, uTime*0.006);
+  float disc = smoothstep(0.99925,0.99955,s);
+  c = mix(c, uDisc, disc*step(0.01,uDisc.r)); c += uDisc*disc*0.4;
+  // Puffy clouds: warped noise for cauliflower tops, finer detail on the edges,
+  // shaded on the side away from the sun with a soft bright rim.
+  if(y>0.004){
+    vec2 p = d.xz/(y+0.11);
+    vec2 wind = vec2(uTime*0.007, uTime*0.0015);
     vec2 warp = vec2(
-      fbm(p*0.55 + wind*0.55),
-      fbm(p*0.55 + vec2(9.2,3.7) - wind*0.35)
+      fbm(p*0.32 + wind*0.7),
+      fbm(p*0.32 + vec2(9.2,3.7) - wind*0.5)
     );
-    vec2 sp = p*1.35 + (warp-0.5)*0.38 + wind;
-    float puffs = fbm(sp);
+    float puffs = fbm(p*0.78 + (warp-0.5)*0.85 + wind);
     vec2 sunDir = normalize(uSun.xz + vec2(0.0013,0.0013));
-    float puffsSun = fbm(sp + sunDir*0.22);
-    float detail = fbm(p*3.4 + wind*1.6 + 7.3);
-    float shapeN = clamp(puffs + (detail-0.5)*0.42, 0.0, 1.0);
-    float body = smoothstep(1.02-uCover*1.25, 1.30-uCover*1.25, shapeN);
-    float lit = clamp(0.42 + (puffs-puffsSun)*3.4 + body*0.35, 0.0, 1.0);
-    vec3 cc = mix(uShade,uCloud,lit) + uGlow*pow(s,8.0)*0.18*low;
+    float puffsSun = fbm(p*0.78 + (warp-0.5)*0.85 + wind + sunDir*0.3);
+    float shapeN = puffs;
+    float body = smoothstep(0.98-uCover, 1.32-uCover, shapeN);
+    float lit = clamp(0.58 + (puffs-puffsSun)*3.1, 0.0, 1.0);
+    vec3 cc = mix(uShade,uCloud,lit) + uGlow*pow(s,8.0)*0.22*low;
     float rim = body*(1.0-body)*4.0;
-    cc += uGlow*rim*0.08*(1.0-uNight*0.7);
-    float wisps = smoothstep(0.68,0.97,fbm(vec2(p.x*0.16 + uTime*0.013, p.y*1.1 + uTime*0.003) + 4.7));
-    float dens = clamp(body + wisps*0.18*(1.0-body), 0.0, 1.0);
-    float fade = smoothstep(0.01,0.20,y);
-    c = mix(c, cc, dens*fade*fade*0.96);
+    cc += uGlow*rim*0.10*(1.0-uNight*0.7);
+    float wisps = smoothstep(0.6,0.94,fbm(vec2(p.x*0.22 + uTime*0.0025, p.y*1.35) + 4.7));
+    float dens = clamp(body + wisps*0.22*(1.0-body), 0.0, 1.0);
+    float fade = smoothstep(0.004,0.15,y);
+    c = mix(c, cc, dens*fade*0.94);
   }
-  c = mix(uHaze, c, smoothstep(-0.01,0.055,y));
-  c += (h21(gl_FragCoord.xy)-0.5)*0.006;
+  c = mix(uHaze, c, smoothstep(-0.002,0.035,y));
+  c += (h21(gl_FragCoord.xy)-0.5)/255.0;
   gl_FragColor = vec4(c,1.0);
 }`,
     });

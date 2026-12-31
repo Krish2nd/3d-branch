@@ -37,6 +37,8 @@ code stays the source of truth until the brief says otherwise.
 ## What's new
 
 Every update is written here, newest first.
+### 29 December 2026 (R168) — R167 sky rolled back
+The rebuilt sky in R167 looked worse, so it is rolled back wholesale: the sky shader and day colours return exactly to the R166 version. Everything else from R167 onward is untouched.
 ### 29 December 2026 (R167) — Sky rebuilt: smooth gradient, drifting dry clouds
 The sky read patchy — clouds stretched into streaks at the horizon and ended in a hard cut line, coverage came in blotches, and the gradient banded. It is rebuilt: a deeper zenith fading to a paler horizon with stronger dithering against banding, a true-sized sun disc with a tight hot core and halo, and — for a normal day — scattered dry fair-weather clouds: soft puffs with eroded edges, shaded grey on the side away from the sun, drifting on the wind with a faster layer of high wisps above them, dissolving into the haze at the horizon instead of cutting off. Sunset keeps its warm clouds and rain its full overcast through the same coverage dial.
 ### 29 December 2026 (R166) — POV driving view fixed: real interiors, a finished cockpit
