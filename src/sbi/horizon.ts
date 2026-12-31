@@ -486,17 +486,34 @@ export class Horizon {
   private addSky(): void {
     // Colours are written in display space, like three's fog, so the haze on the
     // ground and the haze at the foot of the sky are exactly the same colour.
+    // Stored noise picture for the clouds: per-pixel hash maths (fract of
+    // large products) rounds differently on some phone GPUs and lines up
+    // into straight straps there — reading a texture cannot.
+    const pixels = new Uint8Array(256 * 256 * 4);
+    for (let i = 0, seed = 1234567; i < pixels.length; i += 4) {
+      seed = (seed * 16807) % 2147483647; // the same clouds on every device
+      pixels[i] = pixels[i + 1] = pixels[i + 2] = (seed >>> 8) & 255;
+      pixels[i + 3] = 255;
+    }
+    const noise = new THREE.DataTexture(pixels, 256, 256);
+    noise.wrapS = noise.wrapT = THREE.RepeatWrapping;
+    noise.magFilter = noise.minFilter = THREE.LinearFilter;
+    noise.needsUpdate = true;
+    this.own.push(noise);
     const mat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       fog: false,
       toneMapped: false,
-      uniforms: this.u,
+      uniforms: { ...this.u, uNoise: { value: noise } },
       vertexShader: `varying vec3 vDir;
 void main(){ vDir = position; vec4 p = projectionMatrix * vec4(mat3(modelViewMatrix)*position, 1.0); gl_Position = p.xyww; gl_Position.z *= 0.999999; }`,
       fragmentShader: `varying vec3 vDir;
 uniform vec3 uSun,uZen,uMid,uHaze,uGlow,uDisc,uCloud,uShade; uniform float uTime,uCover,uNight,uWet;
 ${NOISE_GLSL}
+uniform sampler2D uNoise;
+float tnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*f*(f*(f*6.0-15.0)+10.0); return texture2D(uNoise,(i+f+0.5)/256.0).r; }
+float sfbm(vec2 p){ float a=0.5, t=0.0; for(int k=0;k<5;k++){ t+=a*tnoise(p); p=mat2(1.6,1.2,-1.2,1.6)*p+19.19; a*=0.5; } return t; }
 void main(){
   vec3 d = normalize(vDir); float y = d.y, up = max(y,0.0);
   vec3 c = mix(uHaze, uMid, 1.0-exp(-up*7.0));
@@ -513,20 +530,23 @@ void main(){
   }
   float disc = smoothstep(0.99925,0.99955,s);
   c = mix(c, uDisc, disc*step(0.01,uDisc.r)); c += uDisc*disc*0.4;
-  // Two cloud decks flattened towards the horizon by perspective.
-  // (The warped-puffs version swapped in during 0f252a4, just before the
-  // R20 supercars landed, streaked and patched — this is the calm original.)
+  // Clouds from a stored noise picture, not per-pixel random maths: that maths
+  // came out as straight straps on some phone chips. The warp bends away
+  // the square grid, so shapes stay soft looking straight up.
   if(y>0.004){
     vec2 p = d.xz/(y+0.09);
-    float n = fbm(p*0.95 + vec2(uTime*0.006,0.0));
-    float n2 = fbm(p*0.95 + uSun.xz*0.22 + vec2(uTime*0.006,0.0));
-    float dens = smoothstep(1.0-uCover, 1.0-uCover+0.26, n);
-    float lit = clamp(0.62+(n-n2)*2.6,0.0,1.0);
+    vec2 drift = vec2(uTime*0.006,0.0);
+    vec2 warp = vec2(sfbm(p*0.6+3.1+drift), sfbm(p*0.6+17.7+drift)) - 0.5;
+    vec2 q = p*0.95 + warp*1.3 + drift;
+    float n = sfbm(q);
+    float n2 = sfbm(q + uSun.xz*0.22);
+    float dens = smoothstep(1.0-uCover, 1.0-uCover+0.3, n);
+    float lit = clamp(0.62+(n-n2)*2.2,0.0,1.0);
     vec3 cc = mix(uShade,uCloud,lit) + uGlow*pow(s,8.0)*0.25*low;
     float fade = smoothstep(0.004,0.16,y);
-    c = mix(c, cc, dens*fade*0.92);
-    float ci = fbm(vec2(p.x*0.28+uTime*0.002,p.y*1.5)+11.0);
-    c = mix(c, uCloud, smoothstep(0.52,0.85,ci)*0.34*fade*(1.0-dens));
+    c = mix(c, cc, dens*fade*0.9);
+    float ci = sfbm(p*vec2(0.55,0.85) + warp*2.2 + 11.0 + drift*0.3);
+    c = mix(c, uCloud, smoothstep(0.55,0.88,ci)*0.22*fade*(1.0-dens));
   }
   c = mix(uHaze, c, smoothstep(-0.002,0.035,y));
   c += (h21(gl_FragCoord.xy)-0.5)/255.0;

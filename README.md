@@ -37,6 +37,8 @@ code stays the source of truth until the brief says otherwise.
 ## What's new
 
 Every update is written here, newest first.
+### 29 December 2026 (R171) — Cloud straps fixed: noise stored as a picture, not computed per pixel
+The straight straps seen in the sky on some phones (notably the Nord 5) came from the cloud shader's hash maths: fract() of large products rounds differently on some mobile GPUs, so the “random” values line up into bands instead. Clouds now sample a small stored noise texture (generated deterministically at startup, identical on every device), warped so no grid shows. Two separate sky bugs rode together — the giant SV panels of R170 and these hash straps — both are now fixed. Diagnosis by Claude.
 ### 29 December 2026 (R170) — Grey sky patches traced to the SV import, fixed at the root
 The smoky grey sky since the Revuelto SV arrived (R165) was two of its body panels stretched to roughly 30 km across the sky. The SV is a meshopt-quantized model whose positions store −1…1 as whole numbers; the wheel-splitting code copied those raw numbers as if they were metres, exploding the panels. It now unpacks attribute components properly — verified on the model file itself (old copy: 65,534-unit panels; fixed: ≤2). The Draco-compressed cars were never affected. The cloud-shader churn of R167–R169 was chasing the wrong suspect; R169's restored two-deck clouds stay as the long-standing look. Diagnosis by Claude.
 ### 29 December 2026 (R169) — Sky patchiness traced and fixed at the root
