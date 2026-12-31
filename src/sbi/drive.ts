@@ -29,6 +29,8 @@ export interface Vehicle {
   own: boolean;
   /** One of the luxury collection: gets the touchscreen panel with Autopilot. */
   luxury?: boolean;
+  /** The real model has been swapped in, interior and all: POV shows its own cabin. */
+  interior?: boolean;
   /** Showroom line, in the player's languages. */
   blurb?: readonly [string, string, string];
 }
@@ -378,6 +380,8 @@ export class Cockpit {
   private readonly dashTex: THREE.CanvasTexture;
   private lastKmh = -1;
   private readonly bonnet: THREE.MeshStandardMaterial;
+  /** Driver-side pieces, flipped to the car's own steering side on show. */
+  private readonly sideParts: { obj: THREE.Object3D; x: number }[] = [];
   private readonly own: { dispose(): void }[] = [];
 
   constructor() {
@@ -388,11 +392,12 @@ export class Cockpit {
     const glow = keep(new THREE.MeshBasicMaterial({ color: 0x9fd0ff }));
     const red = keep(new THREE.MeshBasicMaterial({ color: 0xff5340 }));
     this.bonnet = keep(new THREE.MeshStandardMaterial({ roughness: 0.32, metalness: 0.25 }));
-    const box = (mat: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number, rx = 0, rz = 0): void => {
+    const box = (mat: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number, rx = 0, rz = 0): THREE.Mesh => {
       const m = new THREE.Mesh(keep(new THREE.BoxGeometry(w, h, d)), mat);
       m.position.set(x, y, z);
       m.rotation.set(rx, 0, rz);
       this.group.add(m);
+      return m;
     };
     // The eye is at (-0.36, 1.18, 0) looking along +z.
     const hood = keep(new THREE.CylinderGeometry(1.7, 1.7, 1.15, 20, 1, true, -0.5, 1).rotateX(Math.PI / 2));
@@ -404,13 +409,34 @@ export class Cockpit {
     lid.scale.y = -1;
     box(dark, 1.6, 0.1, 0.5, 0, 0.86, 0.72, 0.12);
     box(trim, 1.6, 0.34, 0.08, 0, 0.72, 0.5, -0.25);
-    box(dark, 0.42, 0.13, 0.2, -0.36, 0.93, 0.6, 0.15); // over the dials
+    const dialCowl = box(dark, 0.42, 0.13, 0.2, -0.36, 0.93, 0.6, 0.15); // over the dials
+    this.sideParts.push({ obj: dialCowl, x: -0.36 });
     for (const s of [-1, 1]) {
       box(dark, 0.07, 0.95, 0.07, s * 0.76, 1.3, 0.62, -0.62, s * 0.12); // pillars
       box(trim, 0.08, 0.32, 1.2, s * 0.8, 0.86, 0.05); // doors
       box(dark, 0.2, 0.13, 0.08, s * 0.98, 1.0, 0.62); // mirrors
       box(metal, 0.16, 0.095, 0.01, s * 0.98, 1.0, 0.575);
     }
+    // The rear half of the cabin: bench, headrests, pillars, parcel shelf —
+    // turning round shows a cabin, not the sky.
+    box(dark, 1.62, 0.06, 0.42, 0, 1.04, -1.78); // parcel shelf
+    box(dark, 1.5, 0.2, 0.52, 0, 0.6, -1.18); // rear bench base
+    box(dark, 1.5, 0.58, 0.18, 0, 0.92, -1.44, -0.28); // bench backrest
+    for (const s of [-1, 1]) {
+      box(trim, 0.25, 0.17, 0.11, s * 0.38, 1.3, -1.52, -0.28); // headrests
+      box(dark, 0.09, 0.78, 0.09, s * 0.74, 1.22, -1.62, 0.55, s * 0.1); // C-pillars
+      box(dark, 0.06, 0.9, 0.06, s * 0.8, 1.24, -0.58); // B-pillars
+      box(dark, 0.56, 0.72, 0.16, s * 0.38, 0.92, -0.62, -0.18); // front seatbacks
+      box(dark, 0.3, 0.02, 0.18, s * 0.36, 1.5, 0.34, 0.45); // sun visors
+    }
+    // Centre-stack screen, vents and a bright dash strip.
+    box(trim, 0.38, 0.24, 0.04, 0.06, 0.8, 0.45, -0.22);
+    const stackScreen = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.3, 0.17)), keep(new THREE.MeshBasicMaterial({ color: 0x18242f })));
+    stackScreen.position.set(0.06, 0.805, 0.425);
+    stackScreen.rotation.set(-0.22, Math.PI, 0);
+    this.group.add(stackScreen);
+    for (const vx of [-0.62, 0.62]) box(dark, 0.16, 0.05, 0.03, vx, 0.8, 0.45, -0.25);
+    box(metal, 1.56, 0.025, 0.02, 0, 0.9, 0.455, 0.12);
     box(dark, 1.5, 0.05, 0.4, 0, 1.63, 0.2);
     box(dark, 0.24, 0.065, 0.03, 0, 1.5, 0.42);
     box(metal, 0.22, 0.05, 0.005, 0, 1.5, 0.402);
@@ -423,6 +449,7 @@ export class Cockpit {
       n.position.set(x, 0.905, 0.474);
       n.rotation.y = Math.PI;
       this.group.add(ring, n);
+      this.sideParts.push({ obj: ring, x }, { obj: n, x });
       return n;
     };
     this.needle = mkDial(-0.47);
@@ -439,10 +466,12 @@ export class Cockpit {
       keep(new THREE.MeshBasicMaterial({ map: this.dashTex }))
     );
     disp.position.set(-0.36, 0.81, 0.452);
+    this.sideParts.push({ obj: disp, x: -0.36 });
     disp.rotation.set(0.18, Math.PI, 0);
     this.group.add(lid, disp);
     // The wheel
     this.wheel.position.set(-0.36, 0.84, 0.4);
+    this.sideParts.push({ obj: this.wheel, x: -0.36 });
     this.wheel.rotation.x = 0.42;
     const rim = new THREE.Mesh(keep(new THREE.TorusGeometry(0.172, 0.0165, 10, 36)), dark);
     const hub = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.052, 0.052, 0.035, 18).rotateX(Math.PI / 2)), trim);
@@ -457,9 +486,13 @@ export class Cockpit {
     this.group.traverse((o) => ((o as THREE.Mesh).castShadow = false));
   }
 
-  show(on: boolean, paint = 0x888888): void {
+  show(on: boolean, paint = 0x888888, seatX = -0.36): void {
     this.group.visible = on;
     this.bonnet.color.setHex(paint);
+    // The prop is authored for a right-hand-drive seat (seatX -0.36); flip
+    // the driver's pieces when the car is driven from the other side.
+    const s = seatX < 0 ? 1 : -1;
+    for (const p of this.sideParts) p.obj.position.x = p.x * s;
   }
 
   update(steer: number, speed: number, top = 22): void {

@@ -37,6 +37,8 @@ code stays the source of truth until the brief says otherwise.
 ## What's new
 
 Every update is written here, newest first.
+### 29 December 2026 (R166) — POV driving view fixed: real interiors, a finished cockpit
+Sitting in a car in the POV view used to show a generic prop cockpit — a simple dash in front and nothing at all behind the driver — hidden inside every car alike. The luxury models now show their own modelled interiors in POV: the camera sits at each car's measured seat (correct side, height and place), the shells are double-sided so roof, pillars and rear cabin read from inside, and the third-person tilt wheel tucks away so it never doubles the model's own wheel. The built cars keep the prop cockpit, now finished front and back — rear bench with headrests, C-pillars, parcel shelf, front seatbacks and sun visors behind you; a centre screen, vents and bright dash trim in front — and its wheel and dials flip to the car's own steering side.
 ### 29 December 2026 (R165) — Lamborghini Revuelto SV joins the west car park
 A second Revuelto takes a bay in the west car park, between the Estoque and the F40: the Revuelto SV, a procedural replica by alvarodesigns34 (github.com/alvarodesigns34/lamborghini-revuelto), turned to face the same way as the rest of the fleet with its seat and steering wheel measured from its own geometry. It arrives in Obsidian black with Rosso SV accents; repainting recolours the black paint and leaves the red accents alone. Like the other luxury models it loads one at a time after the street cars, with the hand-drawn profile car standing in until it arrives.
 ### 29 December 2026 (R164) — R163 ramp rolled back; the person glides up the stairs

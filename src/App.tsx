@@ -2635,11 +2635,17 @@ export default function App() {
         }
         lastCar = drive.yaw;
         carBefore.set(drive.x, 0, drive.z);
-        if (cockpit.group.visible !== (!!drive.car && curMode === "fp" && blend > 0.6)) {
-          const on = !cockpit.group.visible;
-          cockpit.show(on, drive.car?.paint);
-          if (drive.car) drive.car.root.visible = !on;
+        // POV in a car with its own modelled interior shows that interior;
+        // the generic cockpit prop serves the built cars.
+        const wantCockpit = !!drive.car && curMode === "fp" && blend > 0.6 && !drive.car.interior;
+        if (cockpit.group.visible !== wantCockpit) {
+          cockpit.show(wantCockpit, drive.car?.paint, (drive.car?.root.userData.seatX as number | undefined) ?? -0.36);
+          if (drive.car) drive.car.root.visible = !wantCockpit;
         }
+        // In a real interior the model's own wheel is the wheel; the
+        // hands-on tilt wheel belongs to third person.
+        const tilt = drive.car?.interior ? (drive.car.root.userData.steerWheel as THREE.Object3D | undefined)?.parent : undefined;
+        if (tilt) tilt.visible = curMode !== "fp";
         if (cockpit.group.visible) {
           cockpit.group.position.set(drive.x, drive.y, drive.z);
           cockpit.group.rotation.set(drive.pitch, drive.yaw, drive.roll, "YXZ");
@@ -2762,7 +2768,14 @@ export default function App() {
         // Camera poses (skipped while immersive — headset pose / gyro owns the camera)
         if (!vr.active) {
         if (curMode === "fp") {
-          if (drive.car) camPosTmp.set(-0.36, 1.18, 0).applyEuler(carTurn.set(drive.pitch, drive.yaw, drive.roll, "YXZ")).add(p);
+          if (drive.car) {
+            // Eye at the car's own measured seat: correct side, height and
+            // fore-aft place for this model (not one pose for every car).
+            const seatSide = (drive.car.root.userData.seatX as number | undefined) ?? -0.36;
+            const eyeY = (drive.car.seatY ?? 0.02) + 1.16;
+            const eyeZ = ((drive.car.root.userData.seatZ as number | undefined) ?? -0.12) + 0.02;
+            camPosTmp.set(seatSide, eyeY, eyeZ).applyEuler(carTurn.set(drive.pitch, drive.yaw, drive.roll, "YXZ")).add(p);
+          }
           else camPosTmp.set(p.x, slopeActive ? avatarVisY + player.eye : player.smoothEyeY, p.z);
           camera.position.copy(camPosTmp);
           if (blend >= 1) {

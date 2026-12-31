@@ -799,6 +799,7 @@ export function buildCity(mats: MaterialLib): CitySystem {
           root.userData.seatX = side * 0.36;
           if (spec.seat) { car.seatY = spec.seat.y; root.userData.seatZ = spec.seat.z; }
         }
+        car.interior = true; // POV shows the model's own cabin, not the prop
         root.userData.repaint = real.repaint;
         root.userData.resetPaint = real.resetPaint;
       } catch (error) {

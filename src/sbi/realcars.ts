@@ -239,6 +239,9 @@ export async function loadRealCar(file: string, targetLength: number, paintTest:
       if (!m || seen.has(m)) continue;
       seen.add(m);
       const std = m as THREE.MeshStandardMaterial;
+      // Double-sided: in POV the driver sits inside the shell — pillars,
+      // roof lining and the rear cabin must read from the inside too.
+      std.side = THREE.DoubleSide;
       // Glass: transmission forces an extra full-scene render pass every
       // frame it is on screen (and its own shader compiles) — ruinous on
       // phone GPUs. Plain transparency reads as glass at a fraction of
