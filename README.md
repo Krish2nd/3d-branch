@@ -37,6 +37,8 @@ code stays the source of truth until the brief says otherwise.
 ## What's new
 
 Every update is written here, newest first.
+### 29 December 2026 (R167) — Sky rebuilt: smooth gradient, drifting dry clouds
+The sky read patchy — clouds stretched into streaks at the horizon and ended in a hard cut line, coverage came in blotches, and the gradient banded. It is rebuilt: a deeper zenith fading to a paler horizon with stronger dithering against banding, a true-sized sun disc with a tight hot core and halo, and — for a normal day — scattered dry fair-weather clouds: soft puffs with eroded edges, shaded grey on the side away from the sun, drifting on the wind with a faster layer of high wisps above them, dissolving into the haze at the horizon instead of cutting off. Sunset keeps its warm clouds and rain its full overcast through the same coverage dial.
 ### 29 December 2026 (R166) — POV driving view fixed: real interiors, a finished cockpit
 Sitting in a car in the POV view used to show a generic prop cockpit — a simple dash in front and nothing at all behind the driver — hidden inside every car alike. The luxury models now show their own modelled interiors in POV: the camera sits at each car's measured seat (correct side, height and place), the shells are double-sided so roof, pillars and rear cabin read from inside, and the third-person tilt wheel tucks away so it never doubles the model's own wheel. The built cars keep the prop cockpit, now finished front and back — rear bench with headrests, C-pillars, parcel shelf, front seatbacks and sun visors behind you; a centre screen, vents and bright dash trim in front — and its wheel and dials flip to the car's own steering side.
 ### 29 December 2026 (R165) — Lamborghini Revuelto SV joins the west car park
