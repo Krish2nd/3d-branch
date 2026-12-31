@@ -37,6 +37,8 @@ code stays the source of truth until the brief says otherwise.
 ## What's new
 
 Every update is written here, newest first.
+### 29 December 2026 (R170) — Grey sky patches traced to the SV import, fixed at the root
+The smoky grey sky since the Revuelto SV arrived (R165) was two of its body panels stretched to roughly 30 km across the sky. The SV is a meshopt-quantized model whose positions store −1…1 as whole numbers; the wheel-splitting code copied those raw numbers as if they were metres, exploding the panels. It now unpacks attribute components properly — verified on the model file itself (old copy: 65,534-unit panels; fixed: ≤2). The Draco-compressed cars were never affected. The cloud-shader churn of R167–R169 was chasing the wrong suspect; R169's restored two-deck clouds stay as the long-standing look. Diagnosis by Claude.
 ### 29 December 2026 (R169) — Sky patchiness traced and fixed at the root
 The patchy sky was not from the recent car work — neither the R165 import nor the R166 POV fix touched a single sky line (verified in git). Tracing blame, the warped-puffs cloud shader was swapped in during commit 0f252a4 on 25 December, hours before the R20 supercars landed; its domain warp and stretched wisp layer are what smear clouds into streaky patches. That one cloud block is now restored to the calm two-deck version that preceded it — the rest of the sky shader is byte-identical to before, clouds still drift, and sunset/night/rain coverage is unchanged.
 ### 29 December 2026 (R168) — R167 sky rolled back

@@ -34,13 +34,14 @@ function subGeometry(geo: THREE.BufferGeometry, tris: number[]): THREE.BufferGeo
   const out = new THREE.BufferGeometry();
   for (const [name, attrRaw] of Object.entries(geo.attributes)) {
     const attr = attrRaw as THREE.BufferAttribute;
-    const src = attr.array;
     const arr = new Float32Array(tris.length * 3 * attr.itemSize);
     let o = 0;
     for (const t of tris) {
       for (let k = 0; k < 3; k++) {
         const vi = index ? index.getX(t * 3 + k) : t * 3 + k;
-        for (let c = 0; c < attr.itemSize; c++) arr[o++] = src[vi * attr.itemSize + c] ?? 0;
+        // getComponent undoes the packing (compressed models store whole numbers
+        // meaning -1 to 1); copying the raw array made panels kilometres wide.
+        for (let c = 0; c < attr.itemSize; c++) arr[o++] = attr.getComponent(vi, c);
       }
     }
     out.setAttribute(name, new THREE.BufferAttribute(arr, attr.itemSize));
