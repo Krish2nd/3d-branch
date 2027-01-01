@@ -1,3 +1,4 @@
+import { ktx2 } from "./ktx";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
@@ -199,7 +200,7 @@ function buildWheelPivots(group: THREE.Group): RealWheels | undefined {
 }
 
 export async function loadRealCar(file: string, targetLength: number, paintTest: string): Promise<RealCar> {
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx2);
   const draco = new DRACOLoader();
   draco.setDecoderPath(new URL("./draco/", document.baseURI).href);
   loader.setDRACOLoader(draco);

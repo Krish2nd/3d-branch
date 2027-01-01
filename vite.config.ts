@@ -25,7 +25,7 @@ function serviceWorker(): Plugin {
         readdirSync(path.join(__dirname, "public", rel), { withFileTypes: true }).flatMap((entry) =>
           entry.isDirectory() ? walk(`${rel}/${entry.name}`) : [`${rel}/${entry.name}`],
         );
-      const files = ["models", "icons", "fonts", "art", "audio", "draco"]
+      const files = ["models", "icons", "fonts", "art", "audio", "draco", "basis"]
         .flatMap(walk)
         .filter((file) => /\.(glb|png|jpg|webp|woff2|ogg|js|wasm)$/.test(file))
         .concat("manifest.webmanifest")

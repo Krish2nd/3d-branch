@@ -23,6 +23,29 @@ export async function shrink(root: THREE.Object3D, most: number, data = most / 2
   const textures = texturesOf(root);
   for (const t of textures) if (t.colorSpace === THREE.SRGBColorSpace) colour.add(t.source);
   for (const t of textures) {
+    // A compressed picture carries its smaller copies: drop the ones too large.
+    const packed = t as THREE.CompressedTexture;
+    if (packed.isCompressedTexture) {
+      const levels = packed.mipmaps as { width: number; height: number }[];
+      if (levels.length) {
+        const limit = colour.has(t.source) ? most : data;
+        while (levels.length > 1 && Math.max(levels[0].width, levels[0].height) > limit) levels.shift();
+        packed.image = { width: levels[0].width, height: levels[0].height };
+        packed.needsUpdate = true;
+      }
+      continue;
+    }
+    // KTX2 transcoded to plain RGBA on GPUs without compressed formats arrives
+    // as a data texture with the same embedded smaller copies.
+    const dataTex = t as THREE.DataTexture;
+    if (dataTex.isDataTexture && Array.isArray(dataTex.mipmaps) && dataTex.mipmaps.length) {
+      const levels = dataTex.mipmaps as { data: Uint8Array; width: number; height: number }[];
+      const limit = colour.has(t.source) ? most : data;
+      while (levels.length > 1 && Math.max(levels[0].width, levels[0].height) > limit) levels.shift();
+      dataTex.image = levels[0];
+      dataTex.needsUpdate = true;
+      continue;
+    }
     const img = t.source.data as (ImageBitmap | HTMLImageElement) | null;
     const limit = colour.has(t.source) ? most : data;
     if (!img || !("width" in img) || Math.max(img.width, img.height) <= limit || done.has(t.source)) continue;

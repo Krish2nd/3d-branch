@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { initKtx } from "./sbi/ktx";
 import { buildWorld, type Thing, type World } from "./sbi/world";
 import { Player, type InputState } from "./sbi/player";
 import { Guide } from "./sbi/guide";
@@ -688,6 +689,7 @@ export default function App() {
         antialias: true,
         powerPreference: LEAN ? "low-power" : "high-performance",
       });
+      initKtx(renderer); // before any model loads
       renderer.setSize(mount.clientWidth, mount.clientHeight);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       renderer.shadowMap.enabled = true;

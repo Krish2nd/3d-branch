@@ -1,3 +1,4 @@
+import { ktx2 } from "./ktx";
 import * as THREE from "three";
 import { groundAt } from "./roads";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
@@ -50,7 +51,7 @@ export class AssetManager {
   readonly gizmo: TransformControls;
   assets: PlacedAsset[] = [];
   selected: string | null = null;
-  private loader = new GLTFLoader();
+  private loader = new GLTFLoader().setKTX2Loader(ktx2);
   private objectUrls = new Map<string, string>();
   private onNotice: (m: string) => void;
   private onSelect: () => void;

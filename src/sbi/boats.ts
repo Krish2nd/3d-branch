@@ -1,3 +1,4 @@
+import { ktx2 } from "./ktx";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
@@ -108,7 +109,7 @@ export class Boat {
 let loader: GLTFLoader | null = null;
 function boatLoader(): GLTFLoader {
   if (!loader) {
-    loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx2);
     const draco = new DRACOLoader();
     draco.setDecoderPath(new URL("./draco/", document.baseURI).href);
     loader.setDRACOLoader(draco);

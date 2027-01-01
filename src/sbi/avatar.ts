@@ -1,3 +1,4 @@
+import { ktx2, ktx2GpuCompressed } from "./ktx";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { LEAN, shrink } from "./lean";
@@ -414,7 +415,7 @@ function contactMaterial(): THREE.MeshBasicMaterial {
 }
 
 export class AvatarLibrary {
-  private readonly loader = new GLTFLoader();
+  private readonly loader = new GLTFLoader().setKTX2Loader(ktx2);
   private readonly abort = new AbortController();
   private readonly actors: Avatar[] = [];
   private readonly templates = new Map<string, Rig>();
@@ -498,8 +499,11 @@ export class AvatarLibrary {
               throw new Error("The GLB does not contain a skinned character.");
             }
             // Phones close pages that use much memory, so the crowd gets smaller pictures there.
+            // KTX2 pictures cost a fraction in graphics memory on GPUs that keep them
+            // compressed, so the caps can rise there; plain-RGBA fallbacks keep the old ones.
             const lead = actors.some((a) => a.opts.role === "guide" || a.opts.role === "player");
-            if (LEAN) await shrink(template.scene, lead ? 1024 : 512, lead ? 512 : 256);
+            const sharp = ktx2GpuCompressed;
+            if (LEAN) await shrink(template.scene, lead ? (sharp ? 2048 : 1024) : (sharp ? 1024 : 512), lead ? (sharp ? 1024 : 512) : (sharp ? 512 : 256));
             this.templates.set(file, template);
           }
           const gender = clipSkeletonFor(template) ?? (actors[0].opts.female ? "female" : "male");
