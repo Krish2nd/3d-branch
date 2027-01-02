@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { FarTrees, PALM, type FarTree } from "./farTrees";
-import { LEAN } from "./lean";
+import { LEAN, freezeStatic } from "./lean";
 import { palmBark, palmGeometry } from "./palms";
 import { Planes } from "./planes";
 import { JETTY_Z, LIMIT, onRoad } from "./roads";
@@ -474,6 +474,28 @@ export class Horizon {
     return o;
   }
 
+  /** A stored noise picture for the sky and sea to sample, instead of per-pixel hash maths. */
+  private noiseTexture(size: number): THREE.DataTexture {
+    const pixels = new Uint8Array(size * size * 4);
+    for (let i = 0, seed = 1234567; i < pixels.length; i += 4) {
+      seed = (seed * 16807) % 2147483647; // the same pattern on every device
+      pixels[i] = pixels[i + 1] = pixels[i + 2] = (seed >>> 8) & 255;
+      pixels[i + 3] = 255;
+    }
+    const tex = new THREE.DataTexture(pixels, size, size);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.magFilter = tex.minFilter = THREE.LinearFilter;
+    tex.generateMipmaps = false;
+    tex.needsUpdate = true;
+    this.own.push(tex);
+    return tex;
+  }
+
+  /** Locks every part that stands still, so the renderer stops recomposing it each frame. The aeroplanes and rainbows keep moving. */
+  freezeStatics(): void {
+    freezeStatic(this.group, new Set([this.planes.group, ...this.bows]));
+  }
+
   private add(geo: THREE.BufferGeometry, mat: THREE.Material, name: string): THREE.Mesh {
     const mesh = new THREE.Mesh(this.keep(geo), this.keep(mat));
     mesh.name = name;
@@ -489,17 +511,7 @@ export class Horizon {
     // Stored noise picture for the clouds: per-pixel hash maths (fract of
     // large products) rounds differently on some phone GPUs and lines up
     // into straight straps there — reading a texture cannot.
-    const pixels = new Uint8Array(256 * 256 * 4);
-    for (let i = 0, seed = 1234567; i < pixels.length; i += 4) {
-      seed = (seed * 16807) % 2147483647; // the same clouds on every device
-      pixels[i] = pixels[i + 1] = pixels[i + 2] = (seed >>> 8) & 255;
-      pixels[i + 3] = 255;
-    }
-    const noise = new THREE.DataTexture(pixels, 256, 256);
-    noise.wrapS = noise.wrapT = THREE.RepeatWrapping;
-    noise.magFilter = noise.minFilter = THREE.LinearFilter;
-    noise.needsUpdate = true;
-    this.own.push(noise);
+    const noise = this.noiseTexture(256);
     const mat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
@@ -668,14 +680,21 @@ float band(float d, float w, float px){ return 1.0-smoothstep(w-px, w+px, abs(d)
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     geo.setIndex(idx);
+    // The swell reads the same stored noise picture as the sky (512, so the
+    // finest ripple layer repeats only every ~300 m): a dozen hash-noise
+    // calls per sea pixel was a large slice of the heat when facing the bay,
+    // and hash maths is also what lined the sky up into straps on some
+    // phone chips. The pattern shifts slightly; the look does not.
+    const noise = this.noiseTexture(512);
     const mat = new THREE.ShaderMaterial({
       fog: false,
       toneMapped: false,
-      uniforms: this.u,
+      uniforms: { ...this.u, uNoise: { value: noise } },
       vertexShader: "varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
       fragmentShader: `varying vec3 vW;
 uniform vec3 uSun,uZen,uMid,uHaze,uGlow,uDisc,uSea; uniform float uTime,uNight,uWet,uFog;
-${NOISE_GLSL}
+uniform sampler2D uNoise;
+float tnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*f*(f*(f*6.0-15.0)+10.0); return texture2D(uNoise,(i+f+0.5)/512.0).r; }
 ${SHORE_GLSL}
 void main(){
   vec3 toEye = cameraPosition - vW; float dist = length(toEye); vec3 V = toEye/dist;
@@ -683,7 +702,7 @@ void main(){
   float calm = 1.0/(1.0+dist*0.006);
   // Swell and ripples as a slope field
   vec2 e = vec2(0.35,0.0);
-  #define H(q) (vnoise((q)*0.16+vec2(t*0.35,t*0.12))*0.9+vnoise((q)*0.55-vec2(t*0.5,t*0.3))*0.35+vnoise((q)*1.7+vec2(t*0.9))*0.12)
+  #define H(q) (tnoise((q)*0.16+vec2(t*0.35,t*0.12))*0.9+tnoise((q)*0.55-vec2(t*0.5,t*0.3))*0.35+tnoise((q)*1.7+vec2(t*0.9))*0.12)
   float h = H(p); vec2 sl = vec2(H(p+e.xy)-h, H(p+e.yx)-h)/e.x;
   vec3 N = normalize(vec3(-sl.x*(0.10+0.55*calm), 1.0, -sl.y*(0.10+0.55*calm)));
   float f = 0.02+0.98*pow(1.0-max(dot(N,V),0.0),5.0);
@@ -694,13 +713,13 @@ void main(){
   vec3 c = mix(deep, sky, clamp(f*0.86,0.0,1.0));
   // Sun or moon path
   float g = pow(max(dot(normalize(R),uSun),0.0), 90.0) + 0.35*pow(max(dot(normalize(vec3(R.x,R.y*0.35,R.z)),normalize(vec3(uSun.x,uSun.y*0.35,uSun.z))),0.0),60.0);
-  float sp = smoothstep(0.55,0.95,vnoise(p*vec2(0.9,2.2)/(1.0+dist*0.01)+t*1.3));
+  float sp = smoothstep(0.55,0.95,tnoise(p*vec2(0.9,2.2)/(1.0+dist*0.01)+t*1.3));
   c += mix(uGlow,uDisc,0.4)*g*(0.35+0.9*sp)*(1.0-uWet);
   // Breakers rolling in
-  float lap = sd + vnoise(p*0.09+t*0.12)*7.0;
+  float lap = sd + tnoise(p*0.09+t*0.12)*7.0;
   float wave = smoothstep(0.80,1.0,sin(lap*0.42+t*0.85))*smoothstep(-34.0,-6.0,sd);
   float wash = smoothstep(-5.0,-0.5,sd+sin(t*0.6+p.y*0.05)*1.6);
-  float foam = clamp(wave*0.75+wash,0.0,1.0)*(0.55+0.45*vnoise(p*2.3+t*0.4));
+  float foam = clamp(wave*0.75+wash,0.0,1.0)*(0.55+0.45*tnoise(p*2.3+t*0.4));
   c = mix(c, mix(vec3(0.95),uHaze*1.1,0.25)*(1.0-0.72*step(0.9,uNight)), foam*0.85);
   float fogK = 1.0-exp(-pow(dist*uFog*0.8,2.0));
   c = mix(c, uHaze, fogK);

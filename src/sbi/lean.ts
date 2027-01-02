@@ -84,6 +84,35 @@ export function crispTextures(root: THREE.Object3D, most = 8): void {
   }
 }
 
+/** Something whose shadow can fall in the sun's map, with the reach to test against its frustum. */
+export interface ShadowMover {
+  o: THREE.Object3D;
+  /** Metres around its origin that may cast. Generous on purpose: doubt refreshes. */
+  r: number;
+}
+
+/**
+ * Freezes the local matrix of everything that never moves again, so the
+ * renderer stops recomposing it sixty times a second. Objects in `dynamic`
+ * keep updating (door pivots, car roots, lift cars…), lights and cameras are
+ * never frozen, `skip` subtrees are left to their owner's own pass, and bone
+ * hierarchies are never entered: a skinned figure must keep every matrix free.
+ * A frozen child of a moving parent is fine — its world matrix still follows.
+ */
+export function freezeStatic(root: THREE.Object3D, dynamic: Set<THREE.Object3D>, skip?: Set<THREE.Object3D>): void {
+  const walk = (o: THREE.Object3D): void => {
+    if (skip?.has(o)) return;
+    const bone = (o as THREE.Bone).isBone;
+    if (!bone && !dynamic.has(o) && !(o as THREE.Light).isLight && !(o as THREE.Camera).isCamera) {
+      o.matrixAutoUpdate = false;
+      o.updateMatrix();
+    }
+    if (bone) return; // the bones below are posed every frame by their mixer
+    for (const c of o.children) walk(c);
+  };
+  walk(root);
+}
+
 /** Gives back graphics memory while nobody is looking. Three uploads it again on the next frame. */
 export function releaseGpu(root: THREE.Object3D, lights: THREE.DirectionalLight[]): void {
   for (const t of texturesOf(root)) t.dispose();

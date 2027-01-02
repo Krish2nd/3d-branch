@@ -6,6 +6,7 @@ import { buildMaterials, drawSbiLogo, makeCanvas, toTex, type MaterialLib } from
 import { SpatialHash, freeSpot, overlapsAt } from "./physics";
 import { buildFacade, type Facade } from "./facade";
 import { buildCity, GY, type CitySystem } from "./city";
+import { freezeStatic, type ShadowMover } from "./lean";
 import { ElevatorBank } from "./elevators";
 import { NavSystem } from "./nav";
 import { DESK } from "./manners";
@@ -100,6 +101,8 @@ export interface World {
   myToken: number | null;
   horizon: Horizon;
   facade: Facade;
+  /** Door leaves and lift cars: the building parts whose shadows can move. */
+  shadowMovers: ShadowMover[];
   /** Sets the sky, sun and lamps. Returns the haze the scene fog should use. */
   setSky: (time: SkyTime, rain: boolean) => HorizonLook;
   isDay: () => boolean;
@@ -1676,6 +1679,24 @@ export function buildWorld(events: BranchEvents): World {
     }
   }
 
+  // ---------------- Still parts, locked ----------------
+  // Everything that never moves again stops recomposing its matrix every
+  // frame. The horizon and the city lock their own still parts (they have
+  // movers of their own: aeroplanes, flags, boats, traffic); here the movers
+  // are the doors and the lifts, and the sun, which travels across the day.
+  const doorMovers: ShadowMover[] = [
+    ...hingePivots.map((o) => ({ o: o as THREE.Object3D, r: 2.6 })),
+    ...slideMeshes.map(({ mesh }) => ({ o: mesh as THREE.Object3D, r: 2.2 })),
+    ...vaultPivots.map((o) => ({ o: o as THREE.Object3D, r: 3 })),
+    ...elevators.cars.flatMap((c) => [
+      { o: c.group as THREE.Object3D, r: 4 },
+      { o: c.doorL as THREE.Object3D, r: 1.6 },
+      { o: c.doorR as THREE.Object3D, r: 1.6 },
+    ]),
+  ];
+  freezeStatic(root, new Set<THREE.Object3D>([...doorMovers.map((m) => m.o), sun, sun.target]), new Set([horizon.group, city.group]));
+  horizon.freezeStatics();
+
   return {
     root,
     mats,
@@ -1707,6 +1728,7 @@ export function buildWorld(events: BranchEvents): World {
     },
     horizon,
     facade,
+    shadowMovers: doorMovers,
     setSky,
     isDay: () => day,
     setInteriorLightsFull,

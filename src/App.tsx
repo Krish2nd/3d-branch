@@ -2340,6 +2340,73 @@ export default function App() {
       };
       const inputEvents = ["pointerdown", "pointermove", "pointerup", "pointercancel", "keydown"];
       if (LEAN) for (const n of inputEvents) window.addEventListener(n, onInput, true);
+      // Shadow-map gate: the sun's map re-renders only when something that can
+      // cast into it actually moved since the last render — a car, a walker,
+      // a door, a flag, the boats, or the sun itself (which creeps across the
+      // day sky). Rendering it on every presented frame was a large slice of
+      // the heat while the scene stood still. Movement under a centimetre or
+      // a degree waits (a shadow texel is ~5-7 cm and the soft blur covers
+      // far more), a one-second backstop covers anything the list cannot see
+      // (a raised umbrella, a breathing figure, an animated visitor model),
+      // and any doubt refreshes.
+      const shadowMovers: { o: THREE.Object3D; r: number }[] = [
+        ...world.shadowMovers,
+        ...world.city.shadowMovers,
+        { o: player.avatar.group, r: 1.6 },
+        { o: guide.avatar.group, r: 1.6 },
+        ...trafficDrivers.map((d) => ({ o: d.avatar.group, r: 1.2 })),
+      ];
+      const shadowSnap = new Map<THREE.Object3D, { p: THREE.Vector3; q: THREE.Quaternion; v: boolean }>();
+      const shP = new THREE.Vector3();
+      const shQ = new THREE.Quaternion();
+      const shM = new THREE.Matrix4();
+      const shSphere = new THREE.Sphere();
+      const shFrustum = new THREE.Frustum();
+      const sunSnapP = new THREE.Vector3();
+      const sunSnapT = new THREE.Vector3();
+      let lastShadowAt = -10;
+      const allShadowMovers = (): { o: THREE.Object3D; r: number }[] =>
+        assets.roots.length ? [...shadowMovers, ...assets.roots.map((o) => ({ o, r: 25 }))] : shadowMovers;
+      const snapShadows = (t: number): void => {
+        const sc = world.sun.shadow.camera;
+        sc.updateMatrixWorld();
+        shM.multiplyMatrices(sc.projectionMatrix, sc.matrixWorldInverse);
+        shFrustum.setFromProjectionMatrix(shM);
+        shadowSnap.clear();
+        for (const m of allShadowMovers()) {
+          m.o.getWorldPosition(shP);
+          m.o.getWorldQuaternion(shQ);
+          shadowSnap.set(m.o, { p: shP.clone(), q: shQ.clone(), v: m.o.visible });
+        }
+        world.sun.getWorldPosition(sunSnapP);
+        world.sun.target.getWorldPosition(sunSnapT);
+        lastShadowAt = t;
+      };
+      const shadowsDirty = (t: number): boolean => {
+        if (!renderer.shadowMap.enabled) return false;
+        if (t - lastShadowAt > 1) return true;
+        world.sun.getWorldPosition(shP);
+        if (shP.distanceToSquared(sunSnapP) > 0.0025) return true;
+        world.sun.target.getWorldPosition(shP);
+        if (shP.distanceToSquared(sunSnapT) > 0.0025) return true;
+        for (const m of allShadowMovers()) {
+          const s = shadowSnap.get(m.o);
+          if (!s) {
+            if (m.o.visible) return true;
+            continue;
+          }
+          if (s.v !== m.o.visible) return true;
+          if (!m.o.visible) continue;
+          m.o.getWorldPosition(shP);
+          shSphere.center.copy(shP);
+          shSphere.radius = m.r;
+          if (!shFrustum.intersectsSphere(shSphere)) continue;
+          if (shP.distanceToSquared(s.p) > 0.0001) return true;
+          m.o.getWorldQuaternion(shQ);
+          if (shQ.angleTo(s.q) > 0.015) return true;
+        }
+        return false;
+      };
       const loop = (time = performance.now()) => {
         if (disposed || document.hidden) return;
         if (holdLoopShared) { lastLoopT = performance.now(); return; }
@@ -3087,9 +3154,14 @@ export default function App() {
         }
 
         world.horizon.update(t, camera.position);
-        // Every presented frame: an every-few-frames refresh stepped every moving shadow.
-        renderer.shadowMap.needsUpdate = true;
+        // Re-render the shadow map when a caster in its frustum moved (see
+        // shadowsDirty above). An outside request — a quality change, leaf
+        // shadows — still forces this frame's render, and the snapshot then
+        // follows that render.
+        const shadowRendered = renderer.shadowMap.needsUpdate || shadowsDirty(t);
+        if (shadowRendered) renderer.shadowMap.needsUpdate = true;
         if (!vr.render(mount.clientWidth, mount.clientHeight) && (vr.active || !effects.render(scene, camera))) renderer.render(scene, camera);
+        if (shadowRendered) snapShadows(t);
         } catch (err) {
           // One bad frame must not permanently kill the experience: report it,
           // skip the frame, and keep the loop alive.
