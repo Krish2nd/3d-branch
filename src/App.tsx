@@ -4076,6 +4076,17 @@ export default function App() {
               <Icon name="next" className={`h-4 w-4 transition-transform ${carDetailOpen ? "rotate-90" : ""}`} />
             </button>
           )}
+                {!compact && !access.simple && (
+                  <>
+                    <span className="mx-0.5 h-5 w-px shrink-0 bg-line" aria-hidden="true" />
+                    {VIEWS.map((v, i) => (
+                      <button key={v.mode} className={`tool !px-2.5 ${mode === v.mode ? "is-on" : ""}`} aria-pressed={mode === v.mode} aria-label={v.label} title={`${v.note} (key ${i + 1})`} onClick={() => switchMode(v.mode)}>
+                        <Icon name={v.icon} solid={mode === v.mode} />
+                      </button>
+                    ))}
+                    <span className="mx-0.5 h-5 w-px shrink-0 bg-line" aria-hidden="true" />
+                  </>
+                )}
                 {aboard && <span className="speed">₹{seaEarned.toLocaleString("en-IN")}</span>}
                 {!isTouchDevice && <button className="btn btn-sm" title="Key H" onClick={() => G.current?.honk()}>{tr("Horn", "हॉर्न", "हॉर्न")}</button>}
                 <button className="btn btn-sm btn-go shrink-0" title="Key E" onClick={() => G.current?.leaveCar()}><Icon name="car" solid className="h-[18px] w-[18px]" />{tr("Get out", "बाहर निकलें", "बाहेर पडा")}</button>
