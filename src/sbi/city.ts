@@ -12,7 +12,6 @@ import { steeringWheel } from "./steering";
 import { loadRealCar } from "./realcars";
 import { Boat, BOAT_SPECS, loadBoatModel } from "./boats";
 import { shoreX } from "./horizon";
-import { freezeStatic, type ShadowMover } from "./lean";
 import { makeCanvas, toTex, drawSbiLogo, type MaterialLib } from "./materials";
 import type { Collider, Seat } from "./types";
 
@@ -44,8 +43,6 @@ export interface CitySystem {
   parked: Vehicle[];
   /** The boats moored at the jetty, which the visitor can sail. */
   boats: Boat[];
-  /** Everything out here whose shadow can move: flags, boats, traffic and the parked cars. */
-  shadowMovers: ShadowMover[];
   /** Parked cars, traffic, boats and the lights back to how the visit began. */
   resetWorld: () => void;
   /** Makes the glass of one car clear, to see who drives it. */
@@ -847,9 +844,6 @@ export function buildCity(mats: MaterialLib): CitySystem {
       ]);
       await loadLuxuryCars();
       await loadBoats();
-      // The real cars and trees are in now: lock their still parts too (the
-      // steering wheels the models brought are collected fresh, above).
-      freezeCity();
       loadingModels = null;
       return loaded.cars && loaded.trees;
     })();
@@ -857,26 +851,6 @@ export function buildCity(mats: MaterialLib): CitySystem {
   };
 
   const roll = (car: THREE.Group, metres: number, steer?: number): void => street.roll(car, metres, steer);
-  /**
-   * The movers out here, for the sun's shadow map: the flags turn every frame,
-   * the boats ride the swell even at anchor, traffic never stops, and a parked
-   * car moves when the visitor drives it. Their steering wheels spin too.
-   */
-  const shadowMovers: ShadowMover[] = [
-    ...flags.map((o) => ({ o, r: 2 })),
-    ...boats.map((b) => ({ o: b.group as THREE.Object3D, r: 9 })),
-    ...traffic.cars.map((c) => ({ o: c.group as THREE.Object3D, r: 3.2 })),
-    ...[...parkedCars, ...luxuryCars].map((c) => ({ o: c.root as THREE.Object3D, r: 3.2 })),
-  ];
-  const freezeCity = (): void => {
-    const dynamic = new Set<THREE.Object3D>(shadowMovers.map((m) => m.o));
-    for (const m of shadowMovers) {
-      const spin = (m.o as THREE.Group).userData.steerWheel as THREE.Object3D | undefined;
-      if (spin) dynamic.add(spin);
-    }
-    freezeStatic(group, dynamic);
-  };
-  freezeCity();
   /** Stop lines: where, along which axis, driving which way, and whether it is green. */
   const lines: { x: number; z: number; wide: number; dx: number; dz: number; go: () => boolean }[] = [
     { x: -4.4, z: SOUTH - 3.5, wide: 3.4, dx: 1, dz: 0, go: () => vehGo || phase === "VEH_AMBER" },
@@ -901,7 +875,6 @@ export function buildCity(mats: MaterialLib): CitySystem {
     parked: [...parkedCars, ...luxuryCars],
     trafficGroups: cityCars.map((c) => c.parent),
     boats,
-    shadowMovers,
     resetWorld: () => {
       for (const h of parkedHomes) {
         h.car.root.position.set(h.x, h.y, h.z);

@@ -93,11 +93,6 @@ export class AssetManager {
     return this.assets.find((a) => a.id === this.selected) ?? null;
   }
 
-  /** The placed models' roots, for anything that tracks what moved (the sun's shadow map). */
-  get roots(): THREE.Object3D[] {
-    return this.assets.map((a) => a.root);
-  }
-
   get summary(): AssetSummary[] {
     return this.assets.map((a) => ({
       id: a.id,
